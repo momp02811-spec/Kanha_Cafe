@@ -1,0 +1,3679 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>កញ្ញា កាហ្វេ Jump Pro | KANHACAFE Challenge</title>
+    <!-- Google Font: Kantumruy Pro & Noto Sans Khmer -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #122026;
+            --bg-mid: #1C323B;
+            --teal-deep: #2A4653;
+            --kanha-green: #4B7C5A;
+            --kanha-green-light: #63A377;
+            --coffee-gold: #F5C451;
+            --coffee-gold-dark: #C89328;
+            --diamond-cyan: #5CE1E6;
+            --text-white: #F8FAFC;
+            --text-muted: #94A3B8;
+            --danger: #EF5350;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-mid) 100%);
+            font-family: 'Kantumruy Pro', 'Noto Sans Khmer', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-white);
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* --- HUD (Top Bar) --- */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: max(10px, env(safe-area-inset-top)) 14px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+            transition: opacity 0.3s ease;
+        }
+
+        #hud.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .hud-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .score-box {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            background: rgba(18, 32, 38, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(245, 196, 81, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+        }
+
+        .score-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .score-val {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--coffee-gold);
+            line-height: 1;
+        }
+
+        .collect-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .collect-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(18, 32, 38, 0.72);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .collect-pill.coin { color: var(--coffee-gold); border-color: rgba(245, 196, 81, 0.3); }
+        .collect-pill.diamond { color: var(--diamond-cyan); border-color: rgba(92, 225, 230, 0.3); }
+
+        /* Golden Coffee Bean Lives */
+        .lives-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(18, 32, 38, 0.78);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(245, 196, 81, 0.35);
+            padding: 4px 9px;
+            border-radius: 999px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .life-bean {
+            width: 16px;
+            height: 20px;
+            transition: transform 0.3s ease, opacity 0.3s ease, filter 0.3s ease;
+            filter: drop-shadow(0 0 4px rgba(245, 196, 81, 0.6));
+        }
+
+        .life-bean.lost {
+            opacity: 0.22;
+            transform: scale(0.75);
+            filter: grayscale(1);
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .level-badge {
+            background: linear-gradient(135deg, var(--kanha-green), #33593F);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(18, 32, 38, 0.78);
+            backdrop-filter: blur(8px);
+            color: var(--text-white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Milestone Progress Bar */
+        .milestone-wrap {
+            background: rgba(18, 32, 38, 0.68);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 5px 12px;
+            max-width: 350px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .milestone-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .milestone-text strong {
+            color: var(--coffee-gold);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--kanha-green-light), var(--coffee-gold));
+            border-radius: 999px;
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Level-Up / Unlock Toast Notification */
+        #toast-banner {
+            position: absolute;
+            top: 112px;
+            left: 50%;
+            transform: translate(-50%, -12px);
+            background: linear-gradient(135deg, rgba(42, 70, 83, 0.95), rgba(18, 32, 38, 0.95));
+            border: 1.5px solid var(--coffee-gold);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            pointer-events: none;
+            z-index: 15;
+            opacity: 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            max-width: 90%;
+        }
+
+        #toast-banner.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        #toast-banner span {
+            color: var(--coffee-gold);
+            font-weight: 700;
+        }
+
+        /* First Jump Hint */
+        #hint-banner {
+            position: absolute;
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(18, 32, 38, 0.88);
+            border: 1px solid rgba(245, 196, 81, 0.45);
+            color: var(--coffee-gold);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 500;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 9;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            animation: floatHint 2s ease-in-out infinite;
+            transition: opacity 0.4s ease;
+        }
+
+        #hint-banner.hidden {
+            opacity: 0;
+        }
+
+        @keyframes floatHint {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, -6px); }
+        }
+
+        /* --- Overlays (Start & Game Over) --- */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(12, 22, 26, 0.84);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 20;
+            overflow-y: auto;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 400px;
+            background: linear-gradient(165deg, #1E343E 0%, #122026 100%);
+            border: 1px solid rgba(245, 196, 81, 0.3);
+            border-radius: 24px;
+            padding: 20px 18px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            text-align: center;
+            position: relative;
+            margin: auto;
+        }
+
+        .brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(75, 124, 90, 0.25);
+            border: 1px solid rgba(75, 124, 90, 0.65);
+            color: #A7DFB7;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+            letter-spacing: 0.4px;
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+            line-height: 1.25;
+        }
+
+        .game-title span {
+            color: var(--coffee-gold);
+        }
+
+        .subtitle {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            line-height: 1.45;
+        }
+
+        /* Cup Selector */
+        .cup-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .cup-option {
+            background: rgba(42, 70, 83, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            padding: 10px 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .cup-option.active {
+            background: rgba(75, 124, 90, 0.28);
+            border-color: var(--coffee-gold);
+            box-shadow: 0 0 20px rgba(245, 196, 81, 0.22);
+            transform: translateY(-2px);
+        }
+
+        .cup-preview {
+            width: 68px;
+            height: 78px;
+        }
+
+        .cup-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .cup-tag {
+            font-size: 11px;
+            color: var(--coffee-gold);
+        }
+
+        /* Reward Legend */
+        .reward-legend {
+            background: rgba(18, 32, 38, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .reward-legend-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--coffee-gold);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .reward-tiers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px 10px;
+        }
+
+        .tier-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: #CBD5E1;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 4px 7px;
+            border-radius: 7px;
+        }
+
+        .tier-item.jackpot {
+            grid-column: 1 / -1;
+            background: rgba(245, 196, 81, 0.14);
+            border: 1px solid rgba(245, 196, 81, 0.35);
+            color: #FDE68A;
+        }
+
+        .tier-item strong {
+            color: #fff;
+        }
+
+        .tier-item.jackpot strong {
+            color: var(--coffee-gold);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            width: 100%;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--kanha-green-light) 0%, var(--kanha-green) 100%);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15.5px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(75, 124, 90, 0.42);
+            transition: transform 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            background: rgba(42, 70, 83, 0.55);
+            color: #fff;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-telegram {
+            background: linear-gradient(135deg, #29A9EB 0%, #1D8CC7 100%);
+            border: none;
+            box-shadow: 0 6px 16px rgba(41, 169, 235, 0.3);
+        }
+
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Contact Footer */
+        .contact-footer {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .contact-footer a {
+            color: var(--coffee-gold);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        /* --- Game Over Stats --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .stat-card {
+            background: rgba(18, 32, 38, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 9px 6px;
+        }
+
+        .stat-label {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .stat-num {
+            font-size: 19px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-num.gold { color: var(--coffee-gold); }
+
+        /* --- Anti-Screenshot Voucher Card --- */
+        .voucher-card {
+            position: relative;
+            background: linear-gradient(135deg, #243E49 0%, #162931 100%);
+            border: 2px dashed var(--coffee-gold);
+            border-radius: 18px;
+            padding: 13px;
+            margin-bottom: 12px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .voucher-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent 40%, rgba(245, 196, 81, 0.1) 50%, transparent 60%);
+            animation: shimmer 3.2s infinite linear;
+            pointer-events: none;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-30%) translateY(-30%); }
+            100% { transform: translateX(30%) translateY(30%); }
+        }
+
+        .voucher-header {
+            font-size: 11px;
+            color: var(--coffee-gold);
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
+        }
+
+        .voucher-prize {
+            font-size: 19px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 7px;
+        }
+
+        .voucher-code-box {
+            display: inline-block;
+            background: rgba(18, 32, 38, 0.88);
+            border: 1px solid rgba(245, 196, 81, 0.45);
+            padding: 5px 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--coffee-gold);
+            margin-bottom: 8px;
+        }
+
+        .voucher-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #CBD5E1;
+            background: rgba(0, 0, 0, 0.28);
+            padding: 5px 10px;
+            border-radius: 8px;
+            margin-bottom: 9px;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #4ADE80;
+            margin-right: 4px;
+            animation: pulseDot 1s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        .btn-redeem {
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--coffee-gold) 0%, var(--coffee-gold-dark) 100%);
+            color: #122026;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-redeem.confirming {
+            background: linear-gradient(135deg, var(--danger) 0%, #C62828 100%);
+            color: #fff;
+        }
+
+        .btn-redeem.redeemed {
+            background: rgba(255, 255, 255, 0.12);
+            color: var(--text-muted);
+            cursor: default;
+        }
+
+        .redeemed-stamp {
+            position: absolute;
+            inset: 0;
+            background: rgba(18, 32, 38, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        .redeemed-stamp span {
+            border: 3px solid #4ADE80;
+            color: #4ADE80;
+            padding: 6px 16px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            transform: rotate(-10deg);
+            background: rgba(18, 32, 38, 0.92);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+        }
+
+        .no-voucher-msg {
+            background: rgba(18, 32, 38, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 11px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+            color: #CBD5E1;
+        }
+
+        /* Wallet & Share Action Buttons */
+        .wallet-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(245, 196, 81, 0.12);
+            border: 1px solid rgba(245, 196, 81, 0.35);
+            border-radius: 14px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+        }
+
+        .wallet-bar strong {
+            color: var(--coffee-gold);
+            font-size: 15px;
+        }
+
+        .btn-shop-open {
+            background: linear-gradient(135deg, var(--coffee-gold) 0%, var(--coffee-gold-dark) 100%);
+            color: #122026;
+            border: none;
+            border-radius: 10px;
+            padding: 6px 11px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .share-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 9px;
+        }
+
+        .btn-copy {
+            padding: 8px 10px;
+            border: 1px solid rgba(245, 196, 81, 0.45);
+            border-radius: 10px;
+            background: rgba(245, 196, 81, 0.14);
+            color: var(--coffee-gold);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-tg-send {
+            padding: 8px 10px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #29A9EB 0%, #1D8CC7 100%);
+            color: #fff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-copy:active, .btn-tg-send:active, .btn-shop-open:active {
+            transform: scale(0.96);
+        }
+
+        /* Reward Shop Modal */
+        .shop-card {
+            max-height: 90dvh;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 16px;
+        }
+
+        .shop-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .shop-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+            background: rgba(18, 32, 38, 0.7);
+            padding: 4px;
+            border-radius: 12px;
+        }
+
+        .shop-tab {
+            padding: 8px;
+            border: none;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .shop-tab.active {
+            background: var(--kanha-green);
+            color: #fff;
+        }
+
+        .shop-list {
+            overflow-y: auto;
+            max-height: 46dvh;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 2px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .shop-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(18, 32, 38, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+
+        .shop-item-info h4 {
+            font-size: 13px;
+            color: #fff;
+            margin-bottom: 2px;
+        }
+
+        .shop-item-info span {
+            font-size: 11.5px;
+            color: var(--coffee-gold);
+            font-weight: 600;
+        }
+
+        .btn-exchange {
+            padding: 7px 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--kanha-green-light), var(--kanha-green));
+            color: #fff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-exchange:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .coupon-item {
+            position: relative;
+            background: linear-gradient(135deg, #243E49 0%, #162931 100%);
+            border: 1.5px dashed var(--coffee-gold);
+            border-radius: 14px;
+            padding: 11px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .coupon-item.used {
+            opacity: 0.6;
+            border-color: var(--text-muted);
+        }
+
+        .coupon-empty {
+            text-align: center;
+            padding: 24px 10px;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Main HTML5 Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- In-Game HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-row">
+                <div class="hud-left">
+                    <div class="score-box">
+                        <span class="score-label">ពិន្ទុ</span>
+                        <span class="score-val" id="hud-score">0</span>
+                    </div>
+                    <div class="collect-pills">
+                        <div class="collect-pill coin" title="កាក់មាស (+3)">🪙 <span id="hud-coins">0</span></div>
+                        <div class="collect-pill diamond" title="ពេជ្រ (+5)">💎 <span id="hud-diamonds">0</span></div>
+                    </div>
+                    <!-- 3 Golden Coffee Bean Lives -->
+                    <div class="lives-box" id="hud-lives" title="ជីវិតគ្រាប់កាហ្វេមាស">
+                        <svg class="life-bean" viewBox="0 0 24 30"><ellipse cx="12" cy="15" rx="9" ry="12" fill="#F5C451" stroke="#FFF3B0" stroke-width="1.8"/><path d="M12 4 Q16 15 12 26" stroke="#7A4E0B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+                        <svg class="life-bean" viewBox="0 0 24 30"><ellipse cx="12" cy="15" rx="9" ry="12" fill="#F5C451" stroke="#FFF3B0" stroke-width="1.8"/><path d="M12 4 Q16 15 12 26" stroke="#7A4E0B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+                        <svg class="life-bean" viewBox="0 0 24 30"><ellipse cx="12" cy="15" rx="9" ry="12" fill="#F5C451" stroke="#FFF3B0" stroke-width="1.8"/><path d="M12 4 Q16 15 12 26" stroke="#7A4E0B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+                    </div>
+                </div>
+                <div class="hud-right">
+                    <div class="level-badge" id="hud-level">Level 1</div>
+                    <button class="icon-btn" id="btn-sound" aria-label="បើក/បិទសំឡេង">
+                        <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                        <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="milestone-wrap">
+                <div class="milestone-text">
+                    <span id="milestone-label">បច្ចុប្បន្ន៖ 0%</span>
+                    <strong id="milestone-progress">នៅសល់ 30 ពិន្ទុ → 5%</strong>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="milestone-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level Unlock Toast -->
+        <div id="toast-banner"></div>
+
+        <!-- First Jump Hint -->
+        <div id="hint-banner" class="hidden">
+            ចុចសង្កត់ដើម្បីសាកកម្លាំង រួចប្រលែងដៃដើម្បីលោត!
+        </div>
+
+        <!-- START SCREEN OVERLAY -->
+        <div id="start-overlay" class="overlay">
+            <div class="modal-card">
+                <div class="brand-pill">☕ កញ្ញា កាហ្វេ • KANHACAFE</div>
+                <h1 class="game-title">កញ្ញា កាហ្វេ <span>Jump Pro</span></h1>
+                <p class="subtitle">មានជីវិតគ្រាប់កាហ្វេមាស ៣ គ្រាប់! លោតសន្សំពិន្ទុប្តូរគូប៉ុងឌីស្ខោន ឬកាហ្វេហ្វ្រី!</p>
+
+                <!-- Wallet Points Summary -->
+                <div class="wallet-bar">
+                    <span>💰 ពិន្ទុសន្សំ៖ <strong id="start-wallet-pts">0</strong> ពិន្ទុ</span>
+                    <button class="btn-shop-open" id="btn-open-shop-start">🎁 ប្តូរគូប៉ុង (<span id="start-coupon-count">0</span>)</button>
+                </div>
+
+                <!-- Cup Character Selector -->
+                <div class="cup-selector">
+                    <div class="cup-option active" id="opt-hot" data-cup="hot">
+                        <canvas id="preview-hot" class="cup-preview" width="136" height="156"></canvas>
+                        <div class="cup-name">កែវកាហ្វេក្តៅ</div>
+                        <div class="cup-tag">Hot Espresso</div>
+                    </div>
+                    <div class="cup-option" id="opt-iced" data-cup="iced">
+                        <canvas id="preview-iced" class="cup-preview" width="136" height="156"></canvas>
+                        <div class="cup-name">កែវកាហ្វេត្រជាក់</div>
+                        <div class="cup-tag">Iced Latte</div>
+                    </div>
+                </div>
+
+                <!-- Reward Tier Legend -->
+                <div class="reward-legend">
+                    <div class="reward-legend-title">
+                        <span>🎁 តារាងរង្វាន់ឌីស្ខោន (5% - 100%)</span>
+                        <span id="start-best-score">ពិន្ទុខ្ពស់បំផុត៖ 0</span>
+                    </div>
+                    <div class="reward-tiers">
+                        <div class="tier-item"><span>30 ពិន្ទុ</span><strong>5% OFF</strong></div>
+                        <div class="tier-item"><span>75 ពិន្ទុ</span><strong>10% OFF</strong></div>
+                        <div class="tier-item"><span>140 ពិន្ទុ</span><strong>25% OFF</strong></div>
+                        <div class="tier-item"><span>220 ពិន្ទុ</span><strong>30% OFF</strong></div>
+                        <div class="tier-item"><span>320 ពិន្ទុ</span><strong>40% OFF</strong></div>
+                        <div class="tier-item"><span>450 ពិន្ទុ</span><strong>50% OFF</strong></div>
+                        <div class="tier-item jackpot"><span>🏆 650+ ពិន្ទុ</span><strong>ហ្វ្រីកាហ្វេ 100% (FREE 1 CUP)</strong></div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="btn-start">
+                    <span>ចាប់ផ្តើមលេង</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                </button>
+
+                <div class="contact-footer">
+                    Facebook: @កញ្ញា កាហ្វេ | Telegram Group: <a href="https://t.me/kanhacafe_order" target="_blank" rel="noopener">t.me/kanhacafe_order</a><br>
+                    ទូរសព្ទ៖ 015 99 84 21 / 070 24 36 33
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME OVER & VOUCHER MODAL -->
+        <div id="gameover-overlay" class="overlay hidden">
+            <div class="modal-card">
+                <div class="brand-pill">☕ KANHACAFE JUMP PRO</div>
+                <h2 class="game-title" id="go-title">អស់ឱកាសហើយ!</h2>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">ពិន្ទុរបស់អ្នក</div>
+                        <div class="stat-num gold" id="go-score">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">ពិន្ទុខ្ពស់បំផុត</div>
+                        <div class="stat-num" id="go-best">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Combo ខ្ពស់បំផុត</div>
+                        <div class="stat-num" id="go-combo">0</div>
+                    </div>
+                </div>
+
+                <!-- Wallet Earned Banner -->
+                <div class="wallet-bar">
+                    <span>💰 កាបូបពិន្ទុ៖ <strong id="go-wallet-pts">0</strong> <small style="color:#4ADE80;" id="go-wallet-added">(+0)</small></span>
+                    <button class="btn-shop-open" id="btn-open-shop-go">🎁 ប្តូរពិន្ទុ/គូប៉ុង</button>
+                </div>
+
+                <!-- Voucher Section (Shown if score >= 15) -->
+                <div id="voucher-section" class="voucher-card" style="display:none;">
+                    <div class="voucher-header">🎉 អបអរសាទរ! ប័ណ្ណរង្វាន់ កញ្ញា កាហ្វេ</div>
+                    <div class="voucher-prize" id="voucher-prize">បញ្ចុះតម្លៃ 5%</div>
+                    <div class="voucher-code-box" id="voucher-code">KANHA-0000</div>
+                    <div class="voucher-meta">
+                        <span><span class="live-dot"></span><span id="voucher-clock">00:00:00</span></span>
+                        <span>សុពលភាព៖ <strong id="voucher-timer">15:00</strong></span>
+                    </div>
+                    <div class="share-actions">
+                        <button class="btn-copy" id="btn-copy-voucher">📋 Copy កូដ/ពិន្ទុ</button>
+                        <button class="btn-tg-send" id="btn-tg-voucher">✈️ ផ្ញើទៅ កញ្ញា Cafe Order</button>
+                    </div>
+                    <button class="btn-redeem" id="btn-redeem">បុគ្គលិកចុចបញ្ជាក់ (Staff Redeem)</button>
+                    <div class="redeemed-stamp" id="redeemed-stamp" style="display:none;">
+                        <span>បានប្រើប្រាស់រួចរាល់</span>
+                    </div>
+                </div>
+
+                <!-- Message if score < 30 -->
+                <div id="no-voucher-section" class="no-voucher-msg" style="display:none;">
+                    ព្យាយាមម្តងទៀត! រកឱ្យបានយ៉ាងតិច <strong>30 ពិន្ទុ</strong> ដើម្បីទទួលបានប័ណ្ណបញ្ចុះតម្លៃ 5% ភ្លាមៗ ឬសន្សំពិន្ទុប្តូរគូប៉ុងក្នុងហាង។
+                    <div class="share-actions" style="margin-top:8px; margin-bottom:0;">
+                        <button class="btn-copy" id="btn-copy-score">📋 Copy ពិន្ទុ</button>
+                        <button class="btn-tg-send" id="btn-tg-score">✈️ ផ្ញើទៅ Telegram</button>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="btn-replay">លេងម្តងទៀត (Play Again)</button>
+
+                <div class="btn-row">
+                    <button class="btn-secondary" id="btn-change-cup">ប្តូរកែវកាហ្វេ</button>
+                    <a class="btn-secondary btn-telegram" href="https://t.me/kanhacafe_order" target="_blank" rel="noopener">កុម្ម៉ង់ភេសជ្ជៈ</a>
+                </div>
+
+                <div class="contact-footer">
+                    Facebook: @កញ្ញា កាហ្វេ | Telegram Group: <a href="https://t.me/kanhacafe_order" target="_blank" rel="noopener">t.me/kanhacafe_order</a><br>
+                    ទូរសព្ទ៖ 015 99 84 21 / 070 24 36 33
+                </div>
+            </div>
+        </div>
+
+        <!-- REWARD SHOP & MY COUPONS OVERLAY -->
+        <div id="shop-overlay" class="overlay hidden">
+            <div class="modal-card shop-card">
+                <div class="shop-header">
+                    <div class="brand-pill" style="margin-bottom:0;">🎁 ទីតាំងប្តូរពិន្ទុ និងគូប៉ុង</div>
+                    <button class="icon-btn" id="btn-close-shop" aria-label="បិទ">✕</button>
+                </div>
+
+                <div class="wallet-bar" style="margin-bottom:10px;">
+                    <span>💰 ពិន្ទុសន្សំបច្ចុប្បន្ន</span>
+                    <strong id="shop-wallet-pts">0 ពិន្ទុ</strong>
+                </div>
+
+                <div class="shop-tabs">
+                    <button class="shop-tab active" id="tab-redeem">ប្តូរពិន្ទុយករង្វាន់</button>
+                    <button class="shop-tab" id="tab-coupons">គូប៉ុងរបស់ខ្ញុំ (<span id="shop-coupon-count">0</span>)</button>
+                </div>
+
+                <div id="shop-redeem-list" class="shop-list"></div>
+                <div id="shop-coupons-list" class="shop-list" style="display:none;"></div>
+
+                <button class="btn-secondary" id="btn-shop-back">ត្រឡប់ក្រោយ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * KANHACAFE JUMP PRO (កញ្ញា កាហ្វេ Jump Pro)
+         * Mobile-First HTML5 Canvas Arcade Game with Web Audio API Synthesizer
+         * Features: Moving Platforms, Falling Burnt Beans, Boiling Coffee Geysers,
+         * 360-Degree Front Flips, Rare Coins & Diamonds, Anti-Screenshot Voucher
+         * ============================================================================
+         */
+
+        // --- 1. WEB AUDIO API SOUND SYNTHESIZER ---
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.chargeOsc = null;
+                this.chargeGain = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (!this.enabled) this.stopCharge();
+                return this.enabled;
+            }
+
+            startCharge() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                this.stopCharge();
+
+                const now = this.ctx.currentTime;
+                this.chargeOsc = this.ctx.createOscillator();
+                this.chargeGain = this.ctx.createGain();
+
+                this.chargeOsc.type = 'sine';
+                this.chargeOsc.frequency.setValueAtTime(185, now);
+                this.chargeOsc.frequency.linearRampToValueAtTime(660, now + 1.15);
+
+                this.chargeGain.gain.setValueAtTime(0.001, now);
+                this.chargeGain.gain.linearRampToValueAtTime(0.11, now + 0.08);
+
+                this.chargeOsc.connect(this.chargeGain);
+                this.chargeGain.connect(this.ctx.destination);
+                this.chargeOsc.start(now);
+            }
+
+            stopCharge() {
+                if (this.chargeOsc && this.ctx) {
+                    try {
+                        const now = this.ctx.currentTime;
+                        this.chargeGain.gain.cancelScheduledValues(now);
+                        this.chargeGain.gain.setValueAtTime(this.chargeGain.gain.value, now);
+                        this.chargeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                        this.chargeOsc.stop(now + 0.05);
+                    } catch (e) {}
+                }
+                this.chargeOsc = null;
+                this.chargeGain = null;
+            }
+
+            playJump() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.13);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            }
+
+            playFlipWhoosh() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                // Filtered noise sweep + sine swirl for 360-flip
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.28);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(400, now);
+                filter.frequency.exponentialRampToValueAtTime(1600, now + 0.14);
+                filter.frequency.exponentialRampToValueAtTime(500, now + 0.28);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playLand() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.exponentialRampToValueAtTime(70, now + 0.1);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            }
+
+            playPerfect(combo) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const baseFreq = 523.25 * Math.pow(1.06, Math.min(combo, 8));
+                [baseFreq, baseFreq * 1.25, baseFreq * 1.5].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+                    gain.gain.setValueAtTime(0.11, now + idx * 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.04);
+                    osc.stop(now + idx * 0.04 + 0.3);
+                });
+            }
+
+            playCoin() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [987.77, 1318.51].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                    gain.gain.setValueAtTime(0.13, now + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.22);
+                });
+            }
+
+            playDiamond() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [1046.5, 1318.5, 1567.98, 2093.0].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.045);
+                    gain.gain.setValueAtTime(0.12, now + i * 0.045);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.26);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.045);
+                    osc.stop(now + i * 0.045 + 0.28);
+                });
+            }
+
+            playGeyserErupt() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.32);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.5));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(320, now);
+                filter.frequency.exponentialRampToValueAtTime(980, now + 0.18);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playBonk() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(55, now + 0.18);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            }
+
+            playSplash() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.35);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(750, now);
+                filter.frequency.exponentialRampToValueAtTime(220, now + 0.32);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playFanfare() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                    gain.gain.setValueAtTime(0.13, now + i * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.09);
+                    osc.stop(now + i * 0.09 + 0.36);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // --- 2. CUSTOM CANVAS COFFEE CUP RENDERER & OFFICIAL LOGO ---
+        const cupLogoImg = new Image();
+        let cupLogoLoaded = false;
+        cupLogoImg.onload = () => { cupLogoLoaded = true; };
+        cupLogoImg.onerror = () => { cupLogoLoaded = false; };
+        cupLogoImg.src = 'Layer 1.jpg';
+
+        // Draws the circular "កញ្ញា កាហ្វេ" logo sticker on both cups (uses Layer 1.jpg if available, with crisp vector replica fallback)
+        function drawKanhaLogoBadge(ctx, cx, cy, r) {
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Subtle sticker drop shadow
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+            ctx.shadowBlur = 3;
+            ctx.shadowOffsetY = 1;
+
+            // Clean white circular sticker base
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+
+            if (cupLogoLoaded) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(cupLogoImg, -r, -r, r * 2, r * 2);
+                ctx.restore();
+            } else {
+                const teal = '#18414F';
+
+                // Thick inner dark-teal circular border
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.87, 0, Math.PI * 2);
+                ctx.strokeStyle = teal;
+                ctx.lineWidth = r * 0.12;
+                ctx.stroke();
+
+                // Top coffee leaves accent
+                ctx.fillStyle = teal;
+                ctx.save();
+                ctx.translate(-r * 0.14, -r * 0.56);
+                ctx.rotate(-0.55);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, r * 0.08, r * 0.16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.save();
+                ctx.translate(r * 0.03, -r * 0.55);
+                ctx.rotate(0.45);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, r * 0.065, r * 0.13, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Main Khmer calligraphy "កញ្ញា"
+                ctx.fillStyle = teal;
+                ctx.font = `700 ${r * 0.56}px "Kantumruy Pro", "Noto Sans Khmer", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('កញ្ញា', 0, -r * 0.12);
+
+                // Subtext "កាហ្វេ"
+                ctx.font = `700 ${r * 0.28}px "Kantumruy Pro", "Noto Sans Khmer", sans-serif`;
+                ctx.fillText('កាហ្វេ', -r * 0.18, r * 0.22);
+
+                // Signature curved underline flourish
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.54, r * 0.40);
+                ctx.quadraticCurveTo(-r * 0.05, r * 0.32, r * 0.36, r * 0.46);
+                ctx.strokeStyle = teal;
+                ctx.lineWidth = r * 0.10;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Right-side tiny coffee leaves
+                ctx.save();
+                ctx.translate(r * 0.55, r * 0.28);
+                ctx.rotate(0.6);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, r * 0.055, r * 0.11, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Three coffee beans below the curve
+                const beans = [
+                    { x: -r * 0.28, y: r * 0.56, rx: r * 0.06, ry: r * 0.08, rot: -0.4 },
+                    { x: -r * 0.11, y: r * 0.54, rx: r * 0.04, ry: r * 0.055, rot: 0.2 },
+                    { x: r * 0.05,  y: r * 0.64, rx: r * 0.075, ry: r * 0.10, rot: 0.35 }
+                ];
+                for (const b of beans) {
+                    ctx.save();
+                    ctx.translate(b.x, b.y);
+                    ctx.rotate(b.rot);
+                    ctx.fillStyle = teal;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = Math.max(0.5, r * 0.025);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -b.ry * 0.7);
+                    ctx.quadraticCurveTo(b.rx * 0.4, 0, 0, b.ry * 0.7);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function drawCoffeeCup(ctx, x, y, type, scaleX, scaleY, rotation, time, alpha = 1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(x, y);
+            // Rotate around cup center when flipping so 360-spin looks natural
+            ctx.translate(0, -28);
+            ctx.rotate(rotation);
+            ctx.translate(0, 28);
+            ctx.scale(scaleX, scaleY);
+
+            const wBottom = 30;
+            const wTop = 44;
+            const h = 56;
+
+            if (type === 'hot') {
+                // Rising steam wisps
+                if (alpha > 0.8) {
+                    ctx.save();
+                    ctx.lineWidth = 2.2;
+                    ctx.lineCap = 'round';
+                    for (let i = -1; i <= 1; i++) {
+                        const offset = (time * 22 + (i + 1) * 9) % 24;
+                        const sAlpha = Math.sin((offset / 24) * Math.PI) * 0.45;
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${sAlpha.toFixed(2)})`;
+                        ctx.beginPath();
+                        const sx = i * 9;
+                        const sy = -h - 14 - offset;
+                        ctx.moveTo(sx, sy + 8);
+                        ctx.quadraticCurveTo(sx + Math.sin(time * 4 + i) * 4, sy + 4, sx, sy);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // Matte paper cup body
+                const bodyGrad = ctx.createLinearGradient(-wTop / 2, 0, wTop / 2, 0);
+                bodyGrad.addColorStop(0, '#E8DFD1');
+                bodyGrad.addColorStop(0.45, '#FAF6F0');
+                bodyGrad.addColorStop(1, '#D5C7B2');
+
+                ctx.beginPath();
+                ctx.moveTo(-wBottom / 2, 0);
+                ctx.lineTo(wBottom / 2, 0);
+                ctx.lineTo(wTop / 2, -h);
+                ctx.lineTo(-wTop / 2, -h);
+                ctx.closePath();
+                ctx.fillStyle = bodyGrad;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(18, 32, 38, 0.25)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                // KANHACAFE Forest Green Sleeve
+                const sleeveTopY = -h * 0.72;
+                const sleeveBotY = -h * 0.24;
+                const wSleeveTop = wBottom + (wTop - wBottom) * 0.72;
+                const wSleeveBot = wBottom + (wTop - wBottom) * 0.24;
+
+                const sleeveGrad = ctx.createLinearGradient(-wSleeveTop / 2, 0, wSleeveTop / 2, 0);
+                sleeveGrad.addColorStop(0, '#386044');
+                sleeveGrad.addColorStop(0.5, '#4B7C5A');
+                sleeveGrad.addColorStop(1, '#2E5038');
+
+                ctx.beginPath();
+                ctx.moveTo(-wSleeveBot / 2, sleeveBotY);
+                ctx.lineTo(wSleeveBot / 2, sleeveBotY);
+                ctx.lineTo(wSleeveTop / 2, sleeveTopY);
+                ctx.lineTo(-wSleeveTop / 2, sleeveTopY);
+                ctx.closePath();
+                ctx.fillStyle = sleeveGrad;
+                ctx.fill();
+
+                // Official circular "កញ្ញា កាហ្វេ" Logo Sticker on Hot Cup
+                drawKanhaLogoBadge(ctx, 0, (sleeveTopY + sleeveBotY) / 2, 12.5);
+
+                // Lid
+                ctx.fillStyle = '#F8FAFC';
+                ctx.beginPath();
+                ctx.roundRect(-wTop / 2 - 3, -h - 6, wTop + 6, 7, 3);
+                ctx.fill();
+                ctx.fillStyle = '#E2E8F0';
+                ctx.beginPath();
+                ctx.roundRect(-wTop / 2 + 1, -h - 11, wTop - 2, 6, [4, 4, 0, 0]);
+                ctx.fill();
+
+            } else {
+                // ICED COFFEE CUP
+                ctx.save();
+                ctx.strokeStyle = '#4B7C5A';
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(4, -h - 24);
+                ctx.lineTo(-2, -10);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(-wBottom / 2, 0);
+                ctx.lineTo(wBottom / 2, 0);
+                ctx.lineTo(wTop / 2, -h);
+                ctx.lineTo(-wTop / 2, -h);
+                ctx.closePath();
+                ctx.clip();
+
+                const drinkGrad = ctx.createLinearGradient(0, -h, 0, 0);
+                drinkGrad.addColorStop(0, '#4A2C1D');
+                drinkGrad.addColorStop(0.38, '#8C583A');
+                drinkGrad.addColorStop(0.7, '#E6CCA8');
+                drinkGrad.addColorStop(1, '#F5E8D3');
+                ctx.fillStyle = drinkGrad;
+                ctx.fillRect(-wTop, -h + 4, wTop * 2, h);
+
+                // Ice cubes
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.lineWidth = 1;
+                const bob = Math.sin(time * 3) * 1.5;
+                ctx.save();
+                ctx.translate(-7, -h + 14 + bob);
+                ctx.rotate(-0.2);
+                ctx.fillRect(-5, -5, 10, 10);
+                ctx.strokeRect(-5, -5, 10, 10);
+                ctx.restore();
+
+                ctx.save();
+                ctx.translate(8, -h + 18 - bob);
+                ctx.rotate(0.25);
+                ctx.fillRect(-5, -5, 10, 10);
+                ctx.strokeRect(-5, -5, 10, 10);
+                ctx.restore();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                ctx.fillRect(-wTop / 2 + 5, -h, 5, h);
+                ctx.restore();
+
+                ctx.beginPath();
+                ctx.moveTo(-wBottom / 2, 0);
+                ctx.lineTo(wBottom / 2, 0);
+                ctx.lineTo(wTop / 2, -h);
+                ctx.lineTo(-wTop / 2, -h);
+                ctx.closePath();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                // Official circular "កញ្ញា កាហ្វេ" Logo Sticker on Iced Cup
+                drawKanhaLogoBadge(ctx, 0, -h * 0.46, 13);
+
+                // Clear Dome Lid
+                ctx.beginPath();
+                ctx.arc(0, -h, wTop / 2, Math.PI, 0);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.beginPath();
+                ctx.roundRect(-wTop / 2 - 2, -h - 2, wTop + 4, 4, 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        // --- 3. GAME STATE & CORE ENGINE ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // DOM Elements
+        const hudEl = document.getElementById('hud');
+        const hudScoreEl = document.getElementById('hud-score');
+        const hudCoinsEl = document.getElementById('hud-coins');
+        const hudDiamondsEl = document.getElementById('hud-diamonds');
+        const hudLevelEl = document.getElementById('hud-level');
+        const milestoneLabelEl = document.getElementById('milestone-label');
+        const milestoneProgressEl = document.getElementById('milestone-progress');
+        const milestoneBarEl = document.getElementById('milestone-bar');
+        const hintBannerEl = document.getElementById('hint-banner');
+        const toastBannerEl = document.getElementById('toast-banner');
+
+        const startOverlay = document.getElementById('start-overlay');
+        const gameoverOverlay = document.getElementById('gameover-overlay');
+        const startBestScoreEl = document.getElementById('start-best-score');
+
+        const goScoreEl = document.getElementById('go-score');
+        const goBestEl = document.getElementById('go-best');
+        const goComboEl = document.getElementById('go-combo');
+        const goTitleEl = document.getElementById('go-title');
+
+        const voucherSection = document.getElementById('voucher-section');
+        const noVoucherSection = document.getElementById('no-voucher-section');
+        const voucherPrizeEl = document.getElementById('voucher-prize');
+        const voucherCodeEl = document.getElementById('voucher-code');
+        const voucherClockEl = document.getElementById('voucher-clock');
+        const voucherTimerEl = document.getElementById('voucher-timer');
+        const btnRedeem = document.getElementById('btn-redeem');
+        const redeemedStamp = document.getElementById('redeemed-stamp');
+
+        // Dimensions & HiDPI
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // State Variables
+        let selectedCup = 'hot'; // 'hot' | 'iced'
+        let state = 'MENU';      // 'MENU' | 'READY' | 'CHARGING' | 'JUMPING' | 'FALLING' | 'GAMEOVER'
+        let score = 0;
+        let jumpsCount = 0;
+        let coinsCollected = 0;
+        let diamondsCollected = 0;
+        let bestScore = parseInt(localStorage.getItem('kanhacafe_jump_pro_best') || '0', 10);
+        let level = 1;
+        let combo = 0;
+        let maxCombo = 0;
+        let hasMadeFirstJump = false;
+        let toastTimeout = null;
+        let unlockedTierIndex = -1;
+
+        // 3 Golden Coffee Bean Lives & Safe Respawn
+        let lives = 3;
+        let lastSafePlatform = null;
+
+        // Wallet Points & Saved Coupons (LocalStorage)
+        let walletPoints = parseInt(localStorage.getItem('kanhacafe_wallet_pts') || '0', 10);
+        let savedCoupons = [];
+        try {
+            savedCoupons = JSON.parse(localStorage.getItem('kanhacafe_coupons') || '[]');
+        } catch (e) {
+            savedCoupons = [];
+        }
+        let currentVoucherData = null;
+
+        const SHOP_ITEMS = [
+            { id: 'disc5',   title: 'គូប៉ុងបញ្ចុះតម្លៃ 5% (5% OFF)', cost: 50,  codePrefix: 'SHOP5' },
+            { id: 'topping', title: 'ថែម Topping ហ្វ្រី ១ មុខ (គុជ/គ្រីម)', cost: 80,  codePrefix: 'TOPFREE' },
+            { id: 'disc10',  title: 'គូប៉ុងបញ្ចុះតម្លៃ 10% (10% OFF)', cost: 120, codePrefix: 'SHOP10' },
+            { id: 'disc25',  title: 'គូប៉ុងបញ្ចុះតម្លៃ 25% (25% OFF)', cost: 220, codePrefix: 'SHOP25' },
+            { id: 'disc30',  title: 'គូប៉ុងបញ្ចុះតម្លៃ 30% (30% OFF)', cost: 340, codePrefix: 'SHOP30' },
+            { id: 'disc40',  title: 'គូប៉ុងបញ្ចុះតម្លៃ 40% (40% OFF)', cost: 480, codePrefix: 'SHOP40' },
+            { id: 'disc50',  title: 'គូប៉ុងបញ្ចុះតម្លៃ 50% (50% OFF)', cost: 650, codePrefix: 'SHOP50' },
+            { id: 'free100', title: '🏆 ហ្វ្រីកាហ្វេ ១ កែវ (100% FREE)', cost: 950, codePrefix: 'FREE100' }
+        ];
+
+        // Balanced 7-Tier Discount Reward System (Moderately extended progression)
+        const REWARD_TIERS = [
+            { minScore: 30,  pct: 5,   label: 'ឌីស្ខោន 5% (5% OFF)' },
+            { minScore: 75,  pct: 10,  label: 'ឌីស្ខោន 10% (10% OFF)' },
+            { minScore: 140, pct: 25,  label: 'ឌីស្ខោន 25% (25% OFF)' },
+            { minScore: 220, pct: 30,  label: 'ឌីស្ខោន 30% (30% OFF)' },
+            { minScore: 320, pct: 40,  label: 'ឌីស្ខោន 40% (40% OFF)' },
+            { minScore: 450, pct: 50,  label: 'ឌីស្ខោន 50% (50% OFF)' },
+            { minScore: 650, pct: 100, label: 'ហ្វ្រីកាហ្វេ 100% (FREE 1 CUP)' }
+        ];
+
+        // Physics & Camera State
+        const GRAVITY = 1550;
+        let groundY = 0;
+        let riverY = 0;
+        let cameraX = 0;
+        let targetCameraX = 0;
+        let animTime = 0;
+
+        // Player Cup Object
+        const player = {
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            charge: 0,
+            scaleX: 1,
+            scaleY: 1,
+            rotation: 0,
+            wobble: 0,
+            wobbleVel: 0,
+            isFlipping: false,
+            flipSpeed: 0,
+            currentPlatform: null,
+            trail: []
+        };
+
+        // World Entities
+        let platforms = [];
+        let collectibles = [];   // Coins & Diamonds
+        let fallingBeans = [];   // Falling burnt coffee beans (Level 2+)
+        let geysers = [];        // Boiling coffee geysers (Level 3+)
+        let ripples = [];        // Perfect landing golden rings
+        let particles = [];
+        let floatingTexts = [];
+        let riverIceCubes = [];
+        let riverBubbles = [];
+        let riverFloaters = [];
+        let beanSpawnTimer = 0;
+        let platformsSinceMoving = 2;
+        let lastGapHadGeyser = false;
+        let lastSizeCategory = 'medium';
+
+        // Dynamic Background Themes per Level (smoothly interpolated)
+        const LEVEL_THEMES = [
+            { // Level 1: ព្រឹកព្រលឹម កញ្ញា កាហ្វេ (Morning Cafe Teal)
+                name: 'morning',
+                top: [18, 32, 38],
+                mid: [29, 51, 61],
+                bot: [21, 39, 47],
+                hill1: 'rgba(24, 54, 58, 0.55)',
+                hill2: 'rgba(15, 36, 40, 0.75)',
+                bokeh: 'rgba(245, 196, 81, 0.08)'
+            },
+            { // Level 2: ថ្ងៃលិចហាងកាហ្វេ (Sunset Roastery)
+                name: 'sunset',
+                top: [36, 22, 43],
+                mid: [82, 39, 56],
+                bot: [122, 62, 54],
+                hill1: 'rgba(64, 28, 42, 0.55)',
+                hill2: 'rgba(38, 18, 30, 0.78)',
+                bokeh: 'rgba(255, 173, 96, 0.11)'
+            },
+            { // Level 3: រាត្រីផ្កាយភ្លឺ (Starry Midnight Brew)
+                name: 'midnight',
+                top: [11, 16, 38],
+                mid: [26, 35, 71],
+                bot: [36, 51, 94],
+                hill1: 'rgba(22, 30, 66, 0.6)',
+                hill2: 'rgba(12, 18, 42, 0.82)',
+                bokeh: 'rgba(92, 225, 230, 0.09)'
+            },
+            { // Level 4: ភ្នំដំណាំកាហ្វេ (Emerald Coffee Highlands)
+                name: 'highlands',
+                top: [14, 41, 35],
+                mid: [30, 77, 62],
+                bot: [45, 102, 82],
+                hill1: 'rgba(24, 68, 52, 0.55)',
+                hill2: 'rgba(14, 44, 34, 0.78)',
+                bokeh: 'rgba(167, 223, 183, 0.10)'
+            },
+            { // Level 5+: រាត្រីមាសអស្ចារ្យ (Royal Golden Aurora)
+                name: 'aurora',
+                top: [23, 15, 46],
+                mid: [45, 27, 78],
+                bot: [28, 61, 74],
+                hill1: 'rgba(34, 24, 62, 0.58)',
+                hill2: 'rgba(18, 14, 38, 0.8)',
+                bokeh: 'rgba(245, 196, 81, 0.11)'
+            }
+        ];
+
+        const currentBgRgb = {
+            top: [18, 32, 38],
+            mid: [29, 51, 61],
+            bot: [21, 39, 47]
+        };
+
+        // Voucher Timer State
+        let voucherInterval = null;
+        let voucherSecondsLeft = 900;
+        let redeemState = 0;
+
+        // --- 4. RESIZE & HIDPI SETUP ---
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+
+            groundY = Math.floor(height * 0.68);
+            riverY = Math.floor(height * 0.80);
+
+            if (state === 'READY' || state === 'CHARGING') {
+                const platOffset = player.currentPlatform ? player.currentPlatform.yOffset : 0;
+                player.y = groundY + platOffset;
+                if (player.currentPlatform) {
+                    targetCameraX = player.currentPlatform.baseX - Math.min(width * 0.24, 115);
+                    cameraX = targetCameraX;
+                }
+            }
+        }
+
+        // --- 5. TOAST NOTIFICATION ---
+        function showToast(htmlMsg) {
+            toastBannerEl.innerHTML = htmlMsg;
+            toastBannerEl.classList.add('show');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBannerEl.classList.remove('show');
+            }, 3200);
+        }
+
+        // --- 6. PLATFORM, COLLECTIBLE & OBSTACLE SPAWNING ---
+        function createPlatform(x, isFirst = false, prevPlat = null) {
+            let platWidth;
+            let yOffset = 0;
+
+            if (isFirst) {
+                platWidth = 108;
+                yOffset = 0;
+                lastSizeCategory = 'large';
+            } else {
+                // Varied platform sizes: Small, Medium, Large (avoid consecutive tiny bars)
+                const sizePool = lastSizeCategory === 'small'
+                    ? ['medium', 'large', 'medium']
+                    : ['small', 'medium', 'large'];
+                const sizeCat = sizePool[Math.floor(Math.random() * sizePool.length)];
+                lastSizeCategory = sizeCat;
+
+                if (sizeCat === 'small') {
+                    platWidth = 48 + Math.random() * 14;   // 48–62px (តូច)
+                } else if (sizeCat === 'medium') {
+                    platWidth = 76 + Math.random() * 20;   // 76–96px (មធ្យម)
+                } else {
+                    platWidth = 112 + Math.random() * 24;  // 112–136px (ធំ)
+                }
+
+                // Varied platform height: higher (-62px) to lower (+32px) relative to groundY
+                const prevY = prevPlat ? prevPlat.yOffset : 0;
+                const heightChoices = [-60, -38, -16, 0, 16, 30].filter(h => Math.abs(h - prevY) >= 16 && Math.abs(h - prevY) <= 56);
+                yOffset = heightChoices.length > 0
+                    ? heightChoices[Math.floor(Math.random() * heightChoices.length)]
+                    : (prevY > 0 ? -24 : 20);
+            }
+
+            // Moving platforms unlock at Level 2+, spaced out so they never appear consecutively
+            const canMove = !isFirst && level >= 2 && platformsSinceMoving >= 2;
+            const isMoving = canMove && Math.random() < Math.min(0.55, 0.30 + (level - 2) * 0.08);
+            if (isMoving) {
+                platformsSinceMoving = 0;
+            } else if (!isFirst) {
+                platformsSinceMoving++;
+            }
+
+            const moveRange = isMoving ? (18 + Math.min(20, (level - 1) * 5)) : 0;
+            const moveSpeed = isMoving ? (1.1 + Math.min(1.1, (level - 2) * 0.2) + Math.random() * 0.35) : 0;
+
+            return {
+                baseX: x,
+                x: x,
+                prevX: x,
+                yOffset: yOffset,
+                w: platWidth,
+                h: 22,
+                landed: isFirst,
+                bounceY: 0,
+                isMoving,
+                moveRange,
+                moveSpeed,
+                movePhase: Math.random() * Math.PI * 2
+            };
+        }
+
+        function spawnNextPlatform() {
+            const last = platforms[platforms.length - 1];
+            const maxReach = Math.min(width * 0.56, 245);
+            const minGap = 95 + Math.min(35, (level - 1) * 7);
+            const gap = minGap + Math.random() * Math.max(40, maxReach - minGap);
+            const nextX = last.baseX + gap;
+
+            const newPlat = createPlatform(nextX, false, last);
+            platforms.push(newPlat);
+
+            // Rare Collectible Coin (22%) or Diamond (8%) floating on jump arc or above platform
+            const roll = Math.random();
+            if (roll < 0.30) {
+                const isDiamond = roll < 0.08;
+                const midX = (last.baseX + nextX) / 2;
+                const highestSurfaceY = groundY + Math.min(last.yOffset, newPlat.yOffset);
+                const targetSurfaceY = groundY + newPlat.yOffset;
+                const onArc = Math.random() < 0.7;
+                const itemY = onArc ? (highestSurfaceY - 82 - Math.random() * 28) : (targetSurfaceY - 72);
+                collectibles.push({
+                    type: isDiamond ? 'diamond' : 'coin',
+                    x: onArc ? midX : nextX,
+                    y: itemY,
+                    baseY: itemY,
+                    collected: false,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Boiling Coffee Geyser in the gap (Level 3+, spaced out & never stacked with moving platforms)
+            if (level >= 3 && !lastGapHadGeyser && !newPlat.isMoving && Math.random() < Math.min(0.50, 0.35 + (level - 3) * 0.06)) {
+                const gapMidX = (last.baseX + nextX) / 2;
+                geysers.push({
+                    x: gapMidX,
+                    cycle: 3.6 - Math.min(0.8, (level - 3) * 0.12), // total cycle seconds
+                    timer: Math.random() * 2.5,
+                    height: 0,
+                    maxHeight: 175 + Math.random() * 35,
+                    eruptedSoundPlayed: false
+                });
+                lastGapHadGeyser = true;
+            } else {
+                lastGapHadGeyser = false;
+            }
+
+            // Trim old entities offscreen
+            if (platforms.length > 6) platforms.shift();
+            collectibles = collectibles.filter(c => !c.collected && c.x > cameraX - 200);
+            geysers = geysers.filter(g => g.x > cameraX - 200);
+        }
+
+        function spawnFallingBean() {
+            if (platforms.length < 2) return;
+            const currentP = player.currentPlatform || platforms[platforms.length - 2];
+            const nextP = platforms[platforms.length - 1];
+            // Target the gap between current and next platform
+            const minX = currentP.x + currentP.w * 0.4;
+            const maxX = nextP.x - nextP.w * 0.2;
+            const targetX = minX < maxX
+                ? minX + Math.random() * (maxX - minX)
+                : (currentP.x + nextP.x) / 2;
+
+            fallingBeans.push({
+                x: targetX,
+                y: -30,
+                vy: 290 + Math.min(180, (level - 2) * 35),
+                warningTime: 0.95, // Dashed warning indicator before drop
+                rot: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() > 0.5 ? 1 : -1) * (4 + Math.random() * 3),
+                active: true
+            });
+        }
+
+        // --- 7. PARTICLES, RIPPLES & FLOATING TEXT ---
+        function spawnParticles(x, y, count, color, speed = 160, spreadY = -120) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const mag = (0.4 + Math.random() * 0.8) * speed;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * mag,
+                    vy: Math.sin(angle) * mag + spreadY,
+                    r: 2.5 + Math.random() * 3.5,
+                    color,
+                    life: 1,
+                    decay: 1.4 + Math.random() * 0.9
+                });
+            }
+        }
+
+        function spawnSplash(x, y) {
+            const colors = selectedCup === 'hot'
+                ? ['#3B2114', '#6E4129', '#F5C451', '#F5E8D3']
+                : ['#6B3E26', '#C69363', '#E8D5B7', '#FFFFFF'];
+
+            for (let i = 0; i < 28; i++) {
+                const angle = -Math.PI * (0.15 + Math.random() * 0.7);
+                const mag = 160 + Math.random() * 240;
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 20,
+                    y: y,
+                    vx: Math.cos(angle) * mag,
+                    vy: Math.sin(angle) * mag,
+                    r: 3 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1,
+                    decay: 1.1 + Math.random() * 0.6
+                });
+            }
+        }
+
+        function addRipple(x, y, color = '#F5C451') {
+            ripples.push({ x, y, r: 10, maxR: 54, color, life: 1 });
+        }
+
+        function addFloatingText(x, y, text, color = '#F5C451', size = 18) {
+            floatingTexts.push({ x, y, text, color, size, life: 1 });
+        }
+
+        // --- 8. HUD & LEVEL PROGRESSION ---
+        function getHighestTierIndex(currentScore) {
+            let idx = -1;
+            for (let i = 0; i < REWARD_TIERS.length; i++) {
+                if (currentScore >= REWARD_TIERS[i].minScore) idx = i;
+            }
+            return idx;
+        }
+
+        function updateHUD() {
+            hudScoreEl.textContent = score;
+            hudCoinsEl.textContent = coinsCollected;
+            hudDiamondsEl.textContent = diamondsCollected;
+            hudLevelEl.textContent = `Level ${level}`;
+            updateLivesUI();
+
+            const currentIdx = getHighestTierIndex(score);
+
+            // Celebrate mid-game when unlocking a new reward tier
+            if (currentIdx > unlockedTierIndex) {
+                unlockedTierIndex = currentIdx;
+                const tier = REWARD_TIERS[currentIdx];
+                showToast(`🎉 ដោះសោរង្វាន់ <span>${tier.pct === 100 ? 'ហ្វ្រីកាហ្វេ 100%!' : `ឌីស្ខោន ${tier.pct}%!`}</span>`);
+                sound.playFanfare();
+            }
+
+            if (currentIdx === REWARD_TIERS.length - 1) {
+                milestoneLabelEl.textContent = '🏆 ដោះសោអស់ហើយ៖ ហ្វ្រី 100%';
+                milestoneProgressEl.textContent = `${score} ពិន្ទុ`;
+                milestoneBarEl.style.width = '100%';
+            } else {
+                const nextTier = REWARD_TIERS[currentIdx + 1];
+                const prevMin = currentIdx >= 0 ? REWARD_TIERS[currentIdx].minScore : 0;
+                const currentBadge = currentIdx >= 0 ? `បច្ចុប្បន្ន៖ ${REWARD_TIERS[currentIdx].pct}%` : 'បច្ចុប្បន្ន៖ 0%';
+                const remaining = Math.max(0, nextTier.minScore - score);
+                const pct = Math.min(100, ((score - prevMin) / (nextTier.minScore - prevMin)) * 100);
+
+                milestoneLabelEl.textContent = currentBadge;
+                milestoneProgressEl.textContent = `នៅសល់ ${remaining} ពិន្ទុ → ${nextTier.pct}%`;
+                milestoneBarEl.style.width = `${pct}%`;
+            }
+        }
+
+        function checkLevelUp() {
+            let newLevel = 1;
+            if (score >= 150) newLevel = 3 + Math.floor((score - 150) / 120);
+            else if (score >= 60) newLevel = 2;
+
+            if (newLevel > level) {
+                level = newLevel;
+                if (level === 2) {
+                    showToast('🔥 <span>Level 2!</span> ប្រយ័ត្នទីតាំងរំកិល និងគ្រាប់កាហ្វេធ្លាក់!');
+                } else if (level === 3) {
+                    showToast('🌋 <span>Level 3!</span> ប្រយ័ត្នទឹកកាហ្វេពុះផ្ទុះឡើងមកលើ!');
+                } else {
+                    showToast(`⚡ <span>Level ${level}!</span> ល្បឿន និងឧបសគ្គកើនឡើង!`);
+                }
+            }
+        }
+
+        // --- 9. GAME FLOW CONTROL ---
+        function initRiverIce() {
+            riverIceCubes = [];
+            for (let i = 0; i < 10; i++) {
+                riverIceCubes.push({
+                    x: i * 155 + Math.random() * 80,
+                    size: 14 + Math.random() * 12,
+                    phase: Math.random() * Math.PI * 2,
+                    rot: (Math.random() - 0.5) * 0.6
+                });
+            }
+
+            // Floating coffee bubbles & rising crema foam
+            riverBubbles = [];
+            for (let i = 0; i < 28; i++) {
+                riverBubbles.push({
+                    x: Math.random() * 1500,
+                    r: 2.5 + Math.random() * 5.5,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 1.5 + Math.random() * 2.2,
+                    depth: Math.random() * 48,
+                    isSurface: i < 16
+                });
+            }
+
+            // Floating decorative props: coffee cans, mini tilted cups, roasted beans
+            riverFloaters = [];
+            const floaterTypes = ['can', 'bean', 'cup', 'bean', 'can', 'bean', 'cup', 'bean'];
+            for (let i = 0; i < floaterTypes.length; i++) {
+                riverFloaters.push({
+                    type: floaterTypes[i],
+                    x: i * 195 + 60 + Math.random() * 70,
+                    phase: Math.random() * Math.PI * 2,
+                    tilt: (Math.random() - 0.5) * 0.45,
+                    scale: 0.85 + Math.random() * 0.28
+                });
+            }
+        }
+
+        function startGame() {
+            sound.init();
+            score = 0;
+            jumpsCount = 0;
+            coinsCollected = 0;
+            diamondsCollected = 0;
+            level = 1;
+            combo = 0;
+            maxCombo = 0;
+            lives = 3;
+            hasMadeFirstJump = false;
+            unlockedTierIndex = -1;
+            beanSpawnTimer = 4.5;
+            platformsSinceMoving = 2;
+            lastGapHadGeyser = false;
+            lastSizeCategory = 'large';
+
+            particles = [];
+            floatingTexts = [];
+            ripples = [];
+            platforms = [];
+            collectibles = [];
+            fallingBeans = [];
+            geysers = [];
+
+            const startX = 120;
+            const firstPlat = createPlatform(startX, true, null);
+            platforms.push(firstPlat);
+            lastSafePlatform = firstPlat;
+            spawnNextPlatform();
+
+            player.x = startX;
+            player.y = groundY + firstPlat.yOffset;
+            player.vx = 0;
+            player.vy = 0;
+            player.charge = 0;
+            player.scaleX = 1;
+            player.scaleY = 1;
+            player.rotation = 0;
+            player.wobble = 0;
+            player.wobbleVel = 0;
+            player.isFlipping = false;
+            player.flipSpeed = 0;
+            player.currentPlatform = firstPlat;
+            player.trail = [];
+
+            cameraX = startX - Math.min(width * 0.24, 115);
+            targetCameraX = cameraX;
+
+            state = 'READY';
+            updateHUD();
+
+            startOverlay.classList.add('hidden');
+            gameoverOverlay.classList.add('hidden');
+            shopOverlay.classList.add('hidden');
+            hudEl.classList.remove('hidden');
+            hintBannerEl.classList.remove('hidden');
+            toastBannerEl.classList.remove('show');
+        }
+
+        function updateLivesUI() {
+            const beans = document.querySelectorAll('#hud-lives .life-bean');
+            beans.forEach((el, idx) => {
+                if (idx < lives) el.classList.remove('lost');
+                else el.classList.add('lost');
+            });
+        }
+
+        function handleLifeLost(reason = 'fall') {
+            lives--;
+            updateLivesUI();
+
+            if (lives > 0 && lastSafePlatform) {
+                // Respawn seamlessly on the last safe platform
+                combo = 0;
+                fallingBeans = []; // Clear falling hazards for fair respawn
+                const safeY = groundY + lastSafePlatform.yOffset;
+                player.x = lastSafePlatform.x;
+                player.y = safeY;
+                player.vx = 0;
+                player.vy = 0;
+                player.charge = 0;
+                player.scaleX = 1;
+                player.scaleY = 1;
+                player.rotation = 0;
+                player.wobble = 0;
+                player.wobbleVel = 0;
+                player.isFlipping = false;
+                player.currentPlatform = lastSafePlatform;
+                player.trail = [];
+                targetCameraX = lastSafePlatform.baseX - Math.min(width * 0.24, 115);
+                state = 'READY';
+
+                sound.playLand();
+                addRipple(player.x, safeY + 4, '#F5C451');
+                spawnParticles(player.x, safeY - 20, 14, '#F5C451', 150, -90);
+                showToast(`💛 អស់ជីវិត ១! នៅសល់ <span>${lives} គ្រាប់កាហ្វេមាស</span> — បន្តនៅកន្លែងដដែល!`);
+            } else {
+                triggerGameOver(reason);
+            }
+        }
+
+        function triggerGameOver(reason = 'fall') {
+            if (state === 'GAMEOVER') return;
+            state = 'GAMEOVER';
+            sound.stopCharge();
+
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('kanhacafe_jump_pro_best', String(bestScore));
+                startBestScoreEl.textContent = `ពិន្ទុខ្ពស់បំផុត៖ ${bestScore}`;
+            }
+
+            // Add earned score to customer's cumulative wallet points
+            if (score > 0) {
+                walletPoints += score;
+                localStorage.setItem('kanhacafe_wallet_pts', String(walletPoints));
+            }
+            updateWalletDisplays(score);
+
+            goScoreEl.textContent = score;
+            goBestEl.textContent = bestScore;
+            goComboEl.textContent = maxCombo;
+
+            if (score >= REWARD_TIERS[0].minScore) {
+                goTitleEl.textContent = 'អបអរសាទរ! អ្នកឈ្នះរង្វាន់ 🎉';
+                sound.playFanfare();
+                setupVoucher(score);
+                voucherSection.style.display = 'block';
+                noVoucherSection.style.display = 'none';
+            } else {
+                if (reason === 'bean') goTitleEl.textContent = 'ត្រូវគ្រាប់កាហ្វេខ្លោច! ☕';
+                else if (reason === 'geyser') goTitleEl.textContent = 'ត្រូវទឹកកាហ្វេពុះផ្ទុះ! 🌋';
+                else goTitleEl.textContent = 'ធ្លាក់ចូលទឹកកាហ្វេហើយ! ☕';
+                voucherSection.style.display = 'none';
+                noVoucherSection.style.display = 'block';
+            }
+
+            hudEl.classList.add('hidden');
+            hintBannerEl.classList.add('hidden');
+            toastBannerEl.classList.remove('show');
+            setTimeout(() => {
+                gameoverOverlay.classList.remove('hidden');
+            }, 350);
+        }
+
+        // --- 10. ANTI-SCREENSHOT VOUCHER SYSTEM ---
+        function setupVoucher(earnedScore) {
+            if (voucherInterval) clearInterval(voucherInterval);
+
+            const tierIdx = getHighestTierIndex(earnedScore);
+            const tier = REWARD_TIERS[Math.max(0, tierIdx)];
+
+            voucherPrizeEl.textContent = tier.label;
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const code = `KANHA-${tier.pct}-${randomNum}`;
+            voucherCodeEl.textContent = code;
+            currentVoucherData = {
+                prize: tier.label,
+                code: code,
+                score: earnedScore,
+                time: new Date().toLocaleString('km-KH')
+            };
+
+            voucherSecondsLeft = 15 * 60;
+            redeemState = 0;
+            btnRedeem.textContent = 'បុគ្គលិកចុចបញ្ជាក់ (Staff Redeem)';
+            btnRedeem.className = 'btn-redeem';
+            redeemedStamp.style.display = 'none';
+
+            const updateClockAndTimer = () => {
+                const now = new Date();
+                voucherClockEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                if (voucherSecondsLeft > 0) voucherSecondsLeft--;
+                const mins = String(Math.floor(voucherSecondsLeft / 60)).padStart(2, '0');
+                const secs = String(voucherSecondsLeft % 60).padStart(2, '0');
+                voucherTimerEl.textContent = `${mins}:${secs}`;
+            };
+
+            updateClockAndTimer();
+            voucherInterval = setInterval(updateClockAndTimer, 1000);
+        }
+
+        btnRedeem.addEventListener('click', () => {
+            if (redeemState === 0) {
+                redeemState = 1;
+                btnRedeem.textContent = 'ចុចម្តងទៀតដើម្បីបញ្ជាក់ការប្រើប្រាស់!';
+                btnRedeem.classList.add('confirming');
+            } else if (redeemState === 1) {
+                redeemState = 2;
+                btnRedeem.textContent = 'បានប្រើប្រាស់រួចរាល់';
+                btnRedeem.className = 'btn-redeem redeemed';
+                redeemedStamp.style.display = 'flex';
+            }
+        });
+
+        // --- 11. INPUT HANDLING ---
+        function beginCharge(e) {
+            if (state !== 'READY') return;
+            if (e && e.target && e.target.closest('button')) return;
+            state = 'CHARGING';
+            player.charge = 0;
+            sound.startCharge();
+        }
+
+        function releaseJump() {
+            if (state !== 'CHARGING') return;
+            sound.stopCharge();
+
+            if (!hasMadeFirstJump) {
+                hasMadeFirstJump = true;
+                hintBannerEl.classList.add('hidden');
+            }
+
+            state = 'JUMPING';
+            player.currentPlatform = null;
+
+            const c = Math.max(0.06, player.charge);
+            player.vx = 135 + c * 420;
+            player.vy = -565 - c * 185;
+            player.scaleX = 0.84;
+            player.scaleY = 1.2;
+            player.wobble = 0;
+            player.wobbleVel = 0;
+            player.trail = [];
+
+            // Trigger 360-degree Front Flip on medium-strong charge or combo streak!
+            if (c >= 0.48 || combo >= 2) {
+                player.isFlipping = true;
+                const airTime = (2 * Math.abs(player.vy)) / GRAVITY;
+                player.flipSpeed = (Math.PI * 2) / Math.max(0.35, airTime * 0.92);
+                sound.playFlipWhoosh();
+            } else {
+                player.isFlipping = false;
+                sound.playJump();
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            beginCharge(e);
+        });
+        window.addEventListener('pointerup', () => releaseJump());
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                beginCharge();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                releaseJump();
+            }
+        });
+
+        // --- 12. UPDATE LOOP ---
+        let lastTime = 0;
+
+        function update(dt) {
+            animTime += dt;
+
+            // Smooth camera tracking
+            cameraX += (targetCameraX - cameraX) * Math.min(1, dt * 6.5);
+
+            // Update Moving Platforms & bounce recovery
+            for (const p of platforms) {
+                p.prevX = p.x;
+                if (p.isMoving) {
+                    p.x = p.baseX + Math.sin(animTime * p.moveSpeed + p.movePhase) * p.moveRange;
+                }
+                if (p.bounceY > 0.1) p.bounceY *= Math.pow(0.001, dt);
+                else p.bounceY = 0;
+            }
+
+            // If standing on a moving platform, ride smoothly along with it!
+            if ((state === 'READY' || state === 'CHARGING') && player.currentPlatform) {
+                const dx = player.currentPlatform.x - player.currentPlatform.prevX;
+                player.x += dx;
+            }
+
+            // Update Collectibles (Coins & Diamonds)
+            for (const c of collectibles) {
+                if (c.collected) continue;
+                c.y = c.baseY + Math.sin(animTime * 3.5 + c.phase) * 6;
+
+                // Mid-jump collision check
+                if (state === 'JUMPING') {
+                    const dist = Math.hypot(player.x - c.x, (player.y - 28) - c.y);
+                    if (dist < 36) {
+                        c.collected = true;
+                        if (c.type === 'diamond') {
+                            diamondsCollected++;
+                            score += 5;
+                            sound.playDiamond();
+                            spawnParticles(c.x, c.y, 18, '#5CE1E6', 180, -80);
+                            addFloatingText(c.x, c.y - 18, '💎 +5', '#5CE1E6', 20);
+                        } else {
+                            coinsCollected++;
+                            score += 3;
+                            sound.playCoin();
+                            spawnParticles(c.x, c.y, 14, '#F5C451', 150, -70);
+                            addFloatingText(c.x, c.y - 18, '🪙 +3', '#F5C451', 19);
+                        }
+                        checkLevelUp();
+                        updateHUD();
+                    }
+                }
+            }
+
+            // Spawn & Update Falling Burnt Coffee Beans (Level 2+, spaced out, max 1 at a time)
+            if (level >= 2 && (state === 'READY' || state === 'CHARGING' || state === 'JUMPING')) {
+                beanSpawnTimer -= dt;
+                if (beanSpawnTimer <= 0 && fallingBeans.length === 0) {
+                    spawnFallingBean();
+                    beanSpawnTimer = Math.max(3.8, 5.8 - (level - 2) * 0.35) + Math.random() * 2.0;
+                }
+            }
+
+            for (let i = fallingBeans.length - 1; i >= 0; i--) {
+                const b = fallingBeans[i];
+                if (b.warningTime > 0) {
+                    b.warningTime -= dt;
+                } else {
+                    b.y += b.vy * dt;
+                    b.rot += b.rotSpeed * dt;
+
+                    // Mid-air hit check
+                    if (state === 'JUMPING' && b.active) {
+                        const dist = Math.hypot(player.x - b.x, (player.y - 28) - b.y);
+                        if (dist < 28) {
+                            b.active = false;
+                            sound.playBonk();
+                            spawnParticles(b.x, b.y, 14, '#EF5350', 160, -80);
+                            addFloatingText(player.x, player.y - 60, 'ប៉ះគ្រាប់កាហ្វេខ្លោច!', '#EF5350', 15);
+                            player.vx = -60;
+                            player.vy = 180;
+                            state = 'FALLING';
+                            player.fallReason = 'bean';
+                        }
+                    }
+
+                    if (b.y >= riverY) {
+                        spawnParticles(b.x, riverY, 6, '#59321C', 80, -70);
+                        fallingBeans.splice(i, 1);
+                    }
+                }
+            }
+
+            // Update Boiling Coffee Geysers (Level 3+)
+            for (const g of geysers) {
+                g.timer = (g.timer + dt) % g.cycle;
+                // Cycle phases: 0..45% calm, 45..68% bubbling warning, 68..92% eruption, 92..100% subside
+                const p = g.timer / g.cycle;
+                if (p < 0.45) {
+                    g.height = 0;
+                    g.eruptedSoundPlayed = false;
+                } else if (p < 0.68) {
+                    g.height = 0; // Warning foam phase
+                } else if (p < 0.92) {
+                    if (!g.eruptedSoundPlayed && Math.abs(g.x - player.x) < width * 0.7) {
+                        g.eruptedSoundPlayed = true;
+                        sound.playGeyserErupt();
+                    }
+                    const eruptP = (p - 0.68) / 0.24;
+                    g.height = Math.sin(eruptP * Math.PI) * g.maxHeight;
+
+                    // Collision check during eruption
+                    if (state === 'JUMPING' && g.height > 35) {
+                        const topY = riverY - g.height;
+                        if (Math.abs(player.x - g.x) < 26 && player.y > topY && (player.y - 45) < riverY) {
+                            sound.playBonk();
+                            spawnParticles(player.x, player.y - 20, 16, '#F5C451', 180, -120);
+                            addFloatingText(player.x, player.y - 60, 'ប៉ះទឹកកាហ្វេពុះ!', '#EF5350', 15);
+                            player.vx = -40;
+                            player.vy = -120;
+                            state = 'FALLING';
+                            player.fallReason = 'geyser';
+                        }
+                    }
+                } else {
+                    g.height = 0;
+                }
+            }
+
+            // Player State Machine
+            if (state === 'READY') {
+                player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 12);
+                player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 12);
+                player.wobbleVel += -player.wobble * 60 * dt;
+                player.wobbleVel *= Math.pow(0.08, dt);
+                player.wobble += player.wobbleVel * dt;
+                player.rotation = player.wobble;
+            } else if (state === 'CHARGING') {
+                player.charge = Math.min(1, player.charge + dt * 0.88);
+                player.scaleY = 1 - player.charge * 0.34;
+                player.scaleX = 1 + player.charge * 0.24;
+                player.rotation = 0;
+
+                if (Math.random() < 0.45) {
+                    particles.push({
+                        x: player.x + (Math.random() - 0.5) * 44,
+                        y: player.y - Math.random() * 10,
+                        vx: (Math.random() - 0.5) * 20,
+                        vy: -40 - Math.random() * 50,
+                        r: 2 + Math.random() * 2,
+                        color: player.charge >= 0.48 ? '#5CE1E6' : '#F5C451',
+                        life: 0.7,
+                        decay: 1.8
+                    });
+                }
+            } else if (state === 'JUMPING') {
+                const prevY = player.y;
+                player.vy += GRAVITY * dt;
+                player.x += player.vx * dt;
+                player.y += player.vy * dt;
+
+                player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 10);
+                player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 10);
+
+                if (player.isFlipping) {
+                    player.rotation += player.flipSpeed * dt;
+                    if (player.rotation >= Math.PI * 2) {
+                        player.rotation = 0;
+                        player.isFlipping = false;
+                    }
+                    // Record motion trail for 360-flip
+                    player.trail.push({ x: player.x, y: player.y, rot: player.rotation, life: 0.35 });
+                } else {
+                    player.rotation = Math.max(-0.22, Math.min(0.28, player.vy * 0.00045));
+                }
+
+                // Check landing against each platform's own surface height (groundY + p.yOffset)
+                if (player.vy > 0) {
+                    let landedPlat = null;
+                    for (const p of platforms) {
+                        const platY = groundY + p.yOffset;
+                        const halfW = p.w / 2 + 6;
+                        if (Math.abs(player.x - p.x) <= halfW && prevY <= platY + 14 && player.y >= platY) {
+                            landedPlat = p;
+                            break;
+                        }
+                    }
+
+                    if (landedPlat) {
+                        const platY = groundY + landedPlat.yOffset;
+                        player.y = platY;
+                        player.vx = 0;
+                        player.vy = 0;
+                        player.rotation = 0;
+                        player.isFlipping = false;
+                        player.scaleX = 1.24;
+                        player.scaleY = 0.76;
+                        player.currentPlatform = landedPlat;
+                        lastSafePlatform = landedPlat;
+                        landedPlat.bounceY = 7;
+
+                        const distFromCenter = player.x - landedPlat.x;
+                        if (Math.abs(distFromCenter) > landedPlat.w * 0.32) {
+                            player.wobbleVel = Math.sign(distFromCenter) * 2.5;
+                        }
+
+                        if (!landedPlat.landed) {
+                            landedPlat.landed = true;
+                            jumpsCount++;
+                            const isPerfect = Math.abs(distFromCenter) <= 13;
+
+                            if (isPerfect) {
+                                combo++;
+                                if (combo > maxCombo) maxCombo = combo;
+                                const bonus = combo * 2;
+                                score += bonus;
+                                sound.playPerfect(combo);
+                                addRipple(player.x, platY + 4, '#F5C451');
+                                spawnParticles(player.x, platY, 16, '#F5C451', 190, -140);
+                                const praise = combo >= 3 ? `អស្ចារ្យ! +${bonus}` : `ឥតខ្ចោះ! +${bonus}`;
+                                addFloatingText(player.x, platY - 74, praise, '#F5C451', 19);
+                                if (combo > 1) {
+                                    addFloatingText(player.x, platY - 98, `COMBO x${combo}`, '#63A377', 14);
+                                }
+                            } else {
+                                combo = 0;
+                                score += 1;
+                                sound.playLand();
+                                spawnParticles(player.x, platY, 8, '#CBD5E1', 90, -60);
+                                addFloatingText(player.x, platY - 68, '+1', '#FFFFFF', 16);
+                            }
+
+                            checkLevelUp();
+                            spawnNextPlatform();
+                            targetCameraX = landedPlat.baseX - Math.min(width * 0.24, 115);
+                            updateHUD();
+                        } else {
+                            sound.playLand();
+                        }
+
+                        state = 'READY';
+                    } else if (player.y > groundY + 46) {
+                        // Missed all platforms and fell past the lowest possible platform height
+                        state = 'FALLING';
+                        player.fallReason = 'fall';
+                    }
+                }
+            } else if (state === 'FALLING') {
+                player.vy += GRAVITY * dt;
+                player.x += player.vx * 0.45 * dt;
+                player.y += player.vy * dt;
+                player.rotation += 4.8 * dt;
+
+                if (player.y >= riverY + 14) {
+                    sound.playSplash();
+                    spawnSplash(player.x, riverY);
+                    handleLifeLost(player.fallReason || 'fall');
+                }
+            }
+
+            // Update Flip Trail
+            for (let i = player.trail.length - 1; i >= 0; i--) {
+                player.trail[i].life -= dt * 2.2;
+                if (player.trail[i].life <= 0) player.trail.splice(i, 1);
+            }
+
+            // Update Ripples
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const rp = ripples[i];
+                rp.r += 110 * dt;
+                rp.life -= 1.8 * dt;
+                if (rp.life <= 0) ripples.splice(i, 1);
+            }
+
+            // Update Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.vy += 450 * dt;
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= pt.decay * dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update Floating Texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 42 * dt;
+                ft.life -= 0.9 * dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        // --- 13. RENDER LOOP ---
+        function drawBackground() {
+            const themeIdx = (level - 1) % LEVEL_THEMES.length;
+            const targetTheme = LEVEL_THEMES[themeIdx];
+
+            // Smoothly transition sky colors whenever level changes
+            for (const key of ['top', 'mid', 'bot']) {
+                for (let c = 0; c < 3; c++) {
+                    currentBgRgb[key][c] += (targetTheme[key][c] - currentBgRgb[key][c]) * 0.03;
+                }
+            }
+
+            const rgb = (arr) => `rgb(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])})`;
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, rgb(currentBgRgb.top));
+            bgGrad.addColorStop(0.62, rgb(currentBgRgb.mid));
+            bgGrad.addColorStop(1, rgb(currentBgRgb.bot));
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Celestial elements & atmospheric sky scenery by Level theme
+            ctx.save();
+            if (targetTheme.name === 'morning' || targetTheme.name === 'highlands') {
+                // Soft rising sun glow & drifting clouds
+                const sunX = width * 0.78;
+                const sunY = height * 0.20;
+                const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 110);
+                sunGlow.addColorStop(0, 'rgba(255, 240, 190, 0.35)');
+                sunGlow.addColorStop(0.4, 'rgba(245, 196, 81, 0.12)');
+                sunGlow.addColorStop(1, 'rgba(245, 196, 81, 0)');
+                ctx.fillStyle = sunGlow;
+                ctx.beginPath();
+                ctx.arc(sunX, sunY, 110, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Soft drifting clouds
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+                for (let i = 0; i < 4; i++) {
+                    const cx = ((i * 290 - cameraX * 0.06 + animTime * 6) % (width + 260) + (width + 260)) % (width + 260) - 130;
+                    const cy = 75 + (i % 3) * 42;
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy, 48, 15, 0, 0, Math.PI * 2);
+                    ctx.ellipse(cx - 24, cy + 5, 28, 12, 0, 0, Math.PI * 2);
+                    ctx.ellipse(cx + 26, cy + 4, 30, 11, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (targetTheme.name === 'sunset') {
+                // Warm golden-orange setting sun on horizon
+                const sunX = width * 0.72;
+                const sunY = riverY - 125;
+                const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 130);
+                sunGlow.addColorStop(0, 'rgba(255, 210, 125, 0.55)');
+                sunGlow.addColorStop(0.35, 'rgba(255, 130, 80, 0.22)');
+                sunGlow.addColorStop(1, 'rgba(255, 100, 70, 0)');
+                ctx.fillStyle = sunGlow;
+                ctx.beginPath();
+                ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 216, 145, 0.45)';
+                ctx.beginPath();
+                ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (targetTheme.name === 'midnight' || targetTheme.name === 'aurora') {
+                // Twinkling stars
+                for (let i = 0; i < 28; i++) {
+                    const sx = ((i * 97 - cameraX * 0.04) % width + width) % width;
+                    const sy = 25 + ((i * 53) % Math.max(120, Math.floor(height * 0.42)));
+                    const twinkle = 0.25 + Math.abs(Math.sin(animTime * 2.2 + i * 1.7)) * 0.75;
+                    ctx.fillStyle = `rgba(255, 252, 235, ${twinkle.toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, (i % 3 === 0) ? 1.8 : 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (targetTheme.name === 'midnight') {
+                    // Glowing crescent moon
+                    const mx = width * 0.80;
+                    const my = height * 0.17;
+                    ctx.fillStyle = 'rgba(255, 248, 210, 0.82)';
+                    ctx.beginPath();
+                    ctx.arc(mx, my, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = rgb(currentBgRgb.top);
+                    ctx.beginPath();
+                    ctx.arc(mx + 9, my - 5, 19, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Shimmering Aurora ribbon for Level 5+
+                    const auroraGrad = ctx.createLinearGradient(0, 60, width, 190);
+                    auroraGrad.addColorStop(0, 'rgba(92, 225, 230, 0)');
+                    auroraGrad.addColorStop(0.35, 'rgba(99, 163, 119, 0.18)');
+                    auroraGrad.addColorStop(0.65, 'rgba(245, 196, 81, 0.14)');
+                    auroraGrad.addColorStop(1, 'rgba(92, 225, 230, 0)');
+                    ctx.fillStyle = auroraGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 120);
+                    for (let x = 0; x <= width; x += 40) {
+                        ctx.lineTo(x, 105 + Math.sin(x * 0.008 + animTime * 1.2) * 26);
+                    }
+                    ctx.lineTo(width, 200);
+                    for (let x = width; x >= 0; x -= 40) {
+                        ctx.lineTo(x, 165 + Math.sin(x * 0.008 + animTime * 1.2 + 1) * 22);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+
+            // Parallax Landscape Silhouettes (Back Mountain / Hills Layer)
+            ctx.fillStyle = targetTheme.hill1;
+            ctx.beginPath();
+            ctx.moveTo(0, riverY);
+            for (let x = 0; x <= width + 30; x += 30) {
+                const wx = x + cameraX * 0.12;
+                const peak = Math.sin(wx * 0.0045) * 42 + Math.cos(wx * 0.011) * 20;
+                ctx.lineTo(x, riverY - 88 - peak);
+            }
+            ctx.lineTo(width, riverY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Front Landscape Layer (Cafe Town / Hills Silhouette)
+            ctx.fillStyle = targetTheme.hill2;
+            ctx.beginPath();
+            ctx.moveTo(0, riverY);
+            for (let x = 0; x <= width + 24; x += 24) {
+                const wx = x + cameraX * 0.24;
+                const roll = Math.sin(wx * 0.007 + 1.5) * 24 + Math.cos(wx * 0.015) * 10;
+                ctx.lineTo(x, riverY - 40 - roll);
+            }
+            ctx.lineTo(width, riverY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Subtle parallax warm cafe bokeh
+            for (let i = 0; i < 12; i++) {
+                const bx = ((i * 170 - cameraX * 0.15) % (width + 200) + (width + 200)) % (width + 200) - 100;
+                const by = 80 + (i % 4) * 75 + Math.sin(animTime + i) * 8;
+                const br = 18 + (i % 3) * 14;
+                const rad = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+                rad.addColorStop(0, targetTheme.bokeh);
+                rad.addColorStop(1, 'rgba(245, 196, 81, 0)');
+                ctx.fillStyle = rad;
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawPlatforms() {
+            for (const p of platforms) {
+                const sx = p.x - cameraX;
+                const sy = groundY + p.yOffset + p.bounceY;
+
+                // Pillar into coffee river
+                const pillarGrad = ctx.createLinearGradient(sx - p.w / 2, sy, sx + p.w / 2, sy);
+                pillarGrad.addColorStop(0, '#1C303A');
+                pillarGrad.addColorStop(0.5, '#2A4653');
+                pillarGrad.addColorStop(1, '#15252D');
+                ctx.fillStyle = pillarGrad;
+                ctx.fillRect(sx - p.w * 0.42, sy + 10, p.w * 0.84, riverY - sy + 40);
+
+                // Coaster Top
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(sx - p.w / 2, sy, p.w, p.h, 8);
+                const topGrad = ctx.createLinearGradient(sx - p.w / 2, sy, sx + p.w / 2, sy + p.h);
+                if (p.isMoving) {
+                    topGrad.addColorStop(0, '#5CE1E6');
+                    topGrad.addColorStop(1, '#2A6B78');
+                } else {
+                    topGrad.addColorStop(0, '#4B7C5A');
+                    topGrad.addColorStop(1, '#31543C');
+                }
+                ctx.fillStyle = topGrad;
+                ctx.fill();
+
+                ctx.strokeStyle = p.isMoving ? 'rgba(92, 225, 230, 0.7)' : 'rgba(255, 255, 255, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Center Bullseye Dot
+                ctx.beginPath();
+                ctx.arc(sx, sy + p.h * 0.45, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#F5C451';
+                ctx.fill();
+
+                // Subtle moving arrows indicator
+                if (p.isMoving) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                    ctx.font = '700 10px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⇄', sx, sy + p.h + 13);
+                }
+                ctx.restore();
+            }
+        }
+
+        function drawCollectibles() {
+            for (const c of collectibles) {
+                if (c.collected) continue;
+                const sx = c.x - cameraX;
+                const sy = c.y;
+
+                ctx.save();
+                ctx.translate(sx, sy);
+
+                if (c.type === 'coin') {
+                    // Spinning Gold Coin
+                    const spinScale = Math.abs(Math.cos(animTime * 4 + c.phase)) * 0.75 + 0.25;
+                    ctx.scale(spinScale, 1);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                    const grad = ctx.createRadialGradient(-4, -4, 2, 0, 0, 14);
+                    grad.addColorStop(0, '#FFF3B0');
+                    grad.addColorStop(0.5, '#F5C451');
+                    grad.addColorStop(1, '#B87D1B');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    ctx.strokeStyle = '#FFF8DC';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#6E4709';
+                    ctx.font = '700 12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('$', 0, 1);
+                } else {
+                    // Glowing Cyan Diamond
+                    ctx.shadowColor = '#5CE1E6';
+                    ctx.shadowBlur = 14;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -15);
+                    ctx.lineTo(13, 0);
+                    ctx.lineTo(0, 15);
+                    ctx.lineTo(-13, 0);
+                    ctx.closePath();
+                    const dGrad = ctx.createLinearGradient(-10, -12, 10, 12);
+                    dGrad.addColorStop(0, '#E0FFFF');
+                    dGrad.addColorStop(0.5, '#5CE1E6');
+                    dGrad.addColorStop(1, '#1B8C99');
+                    ctx.fillStyle = dGrad;
+                    ctx.fill();
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawFallingBeans() {
+            for (const b of fallingBeans) {
+                const sx = b.x - cameraX;
+                if (b.warningTime > 0) {
+                    // Warning dashed line & pulsing triangle at top
+                    ctx.save();
+                    const pulse = 0.4 + Math.abs(Math.sin(animTime * 14)) * 0.6;
+                    ctx.strokeStyle = `rgba(239, 83, 80, ${pulse * 0.55})`;
+                    ctx.setLineDash([6, 6]);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, 85);
+                    ctx.lineTo(sx, riverY);
+                    ctx.stroke();
+
+                    ctx.fillStyle = `rgba(239, 83, 80, ${pulse})`;
+                    ctx.font = '700 18px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('▼', sx, 98);
+                    ctx.restore();
+                } else {
+                    // Sizzling Burnt Coffee Bean
+                    ctx.save();
+                    ctx.translate(sx, b.y);
+                    ctx.rotate(b.rot);
+
+                    ctx.shadowColor = '#EF5350';
+                    ctx.shadowBlur = 10;
+                    ctx.fillStyle = '#26140D';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 13, 18, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#EF5350';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Center bean crease
+                    ctx.beginPath();
+                    ctx.moveTo(0, -14);
+                    ctx.quadraticCurveTo(5, 0, 0, 14);
+                    ctx.strokeStyle = '#F5C451';
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        }
+
+        function drawGeysers() {
+            const isHot = selectedCup === 'hot';
+            for (const g of geysers) {
+                const sx = g.x - cameraX;
+                const p = g.timer / g.cycle;
+
+                // Bubbling warning foam on river surface
+                if (p >= 0.45 && p < 0.68) {
+                    ctx.save();
+                    const warnAlpha = 0.5 + Math.sin(animTime * 20) * 0.4;
+                    ctx.fillStyle = isHot ? `rgba(245, 196, 81, ${warnAlpha})` : `rgba(92, 225, 230, ${warnAlpha})`;
+                    for (let i = -2; i <= 2; i++) {
+                        const r = 4 + Math.abs(Math.sin(animTime * 12 + i)) * 5;
+                        ctx.beginPath();
+                        ctx.arc(sx + i * 8, riverY + 2 - Math.abs(Math.sin(animTime * 10 + i)) * 8, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Vertical Boiling Coffee / Iced Splash Jet
+                if (g.height > 4) {
+                    ctx.save();
+                    const topY = riverY - g.height;
+                    const jetGrad = ctx.createLinearGradient(sx, topY, sx, riverY + 10);
+                    if (isHot) {
+                        jetGrad.addColorStop(0, '#F5C451');
+                        jetGrad.addColorStop(0.3, '#8C4A27');
+                        jetGrad.addColorStop(1, '#3B1E10');
+                    } else {
+                        jetGrad.addColorStop(0, '#E0FFFF');
+                        jetGrad.addColorStop(0.35, '#8A5636');
+                        jetGrad.addColorStop(1, '#4A2B18');
+                    }
+
+                    ctx.fillStyle = jetGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(sx - 18, riverY + 8);
+                    ctx.quadraticCurveTo(sx - 12, topY + g.height * 0.4, sx - 10, topY);
+                    ctx.arc(sx, topY, 10, Math.PI, 0);
+                    ctx.quadraticCurveTo(sx + 12, topY + g.height * 0.4, sx + 18, riverY + 8);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Foam crown at top of jet
+                    ctx.fillStyle = isHot ? 'rgba(255, 243, 210, 0.85)' : 'rgba(255, 255, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(sx - 8, topY + 2, 6, 0, Math.PI * 2);
+                    ctx.arc(sx + 8, topY + 2, 6, 0, Math.PI * 2);
+                    ctx.arc(sx, topY - 4, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        function drawCoffeeRiver() {
+            const isHot = selectedCup === 'hot';
+            const spanW = width + 260;
+
+            // 1. Back wave layer
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let x = 0; x <= width + 20; x += 20) {
+                const wave = Math.sin((x + cameraX * 0.5) * 0.018 + animTime * 2.2) * 7;
+                ctx.lineTo(x, riverY - 6 + wave);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fillStyle = isHot ? '#3A1F12' : '#5C3824';
+            ctx.fill();
+
+            // 2. Floating Coffee Props nestled between back & front waves (Ice Cubes, Coffee Cans, Mini Cups, Coffee Beans)
+            ctx.save();
+
+            // Floating Ice Cubes (visible in both modes, extra crisp in Iced mode)
+            for (const cube of riverIceCubes) {
+                const cx = ((cube.x - cameraX * 0.65) % spanW + spanW) % spanW - 100;
+                const cy = riverY + 4 + Math.sin(animTime * 2.4 + cube.phase) * 5;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(cube.rot + Math.sin(animTime * 1.5 + cube.phase) * 0.14);
+                ctx.fillStyle = isHot ? 'rgba(255, 245, 230, 0.22)' : 'rgba(255, 255, 255, 0.32)';
+                ctx.strokeStyle = isHot ? 'rgba(255, 245, 230, 0.42)' : 'rgba(255, 255, 255, 0.62)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(-cube.size / 2, -cube.size / 2, cube.size, cube.size, 4);
+                ctx.fill();
+                ctx.stroke();
+                // Gloss shine inside ice cube
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.fillRect(-cube.size * 0.3, -cube.size * 0.3, cube.size * 0.25, cube.size * 0.55);
+                ctx.restore();
+            }
+
+            // Floating Coffee Cans, Mini Tilted Cups & Roasted Coffee Beans
+            for (const f of riverFloaters) {
+                const fx = ((f.x - cameraX * 0.72) % (spanW + 180) + (spanW + 180)) % (spanW + 180) - 120;
+                const fy = riverY + 3 + Math.sin(animTime * 2.1 + f.phase) * 5.5;
+                const bobRot = f.tilt + Math.sin(animTime * 1.7 + f.phase) * 0.16;
+
+                ctx.save();
+                ctx.translate(fx, fy);
+                ctx.rotate(bobRot);
+                ctx.scale(f.scale, f.scale);
+
+                if (f.type === 'can') {
+                    // Floating stylized KANHA Iced Coffee Can
+                    const canGrad = ctx.createLinearGradient(-12, -16, 12, 16);
+                    canGrad.addColorStop(0, '#4B7C5A');
+                    canGrad.addColorStop(0.5, '#2A4653');
+                    canGrad.addColorStop(1, '#1B313B');
+                    ctx.fillStyle = canGrad;
+                    ctx.beginPath();
+                    ctx.roundRect(-11, -18, 22, 32, 4);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+
+                    // Metallic silver rim top
+                    ctx.fillStyle = '#E2E8F0';
+                    ctx.beginPath();
+                    ctx.ellipse(0, -18, 10, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Gold stripe label on can
+                    ctx.fillStyle = '#F5C451';
+                    ctx.fillRect(-10.5, -6, 21, 7);
+                    ctx.fillStyle = '#122026';
+                    ctx.font = '700 5.5px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('KANHA', 0, -2.5);
+                } else if (f.type === 'cup') {
+                    // Floating mini takeaway coffee cup bobbing on waves
+                    ctx.fillStyle = '#F5EFE6';
+                    ctx.beginPath();
+                    ctx.moveTo(-9, 10);
+                    ctx.lineTo(9, 10);
+                    ctx.lineTo(13, -15);
+                    ctx.lineTo(-13, -15);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Green sleeve
+                    ctx.fillStyle = '#4B7C5A';
+                    ctx.beginPath();
+                    ctx.moveTo(-10.2, 3);
+                    ctx.lineTo(10.2, 3);
+                    ctx.lineTo(11.6, -7);
+                    ctx.lineTo(-11.6, -7);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Tiny white logo dot
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(0, -2, 3.6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Lid
+                    ctx.fillStyle = '#E2E8F0';
+                    ctx.beginPath();
+                    ctx.roundRect(-14.5, -18, 29, 4, 2);
+                    ctx.fill();
+                } else {
+                    // Floating roasted coffee bean
+                    ctx.fillStyle = '#4A2511';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 9, 6.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#7A4222';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-6, 0);
+                    ctx.quadraticCurveTo(0, 2.5, 6, 0);
+                    ctx.strokeStyle = '#D4A373';
+                    ctx.lineWidth = 1.3;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // 3. Front wave layer
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let x = 0; x <= width + 16; x += 16) {
+                const wave = Math.sin((x + cameraX * 0.85) * 0.022 - animTime * 2.8) * 6;
+                ctx.lineTo(x, riverY + 6 + wave);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+
+            const riverGrad = ctx.createLinearGradient(0, riverY, 0, height);
+            if (isHot) {
+                riverGrad.addColorStop(0, '#59321C');
+                riverGrad.addColorStop(0.35, '#331A0E');
+                riverGrad.addColorStop(1, '#1C0D06');
+            } else {
+                riverGrad.addColorStop(0, '#8A5636');
+                riverGrad.addColorStop(0.45, '#593520');
+                riverGrad.addColorStop(1, '#2E190E');
+            }
+            ctx.fillStyle = riverGrad;
+            ctx.fill();
+
+            // 4. Crema foam highlight along wave crest
+            ctx.beginPath();
+            for (let x = 0; x <= width + 16; x += 16) {
+                const wave = Math.sin((x + cameraX * 0.85) * 0.022 - animTime * 2.8) * 6;
+                if (x === 0) ctx.moveTo(x, riverY + 6 + wave);
+                else ctx.lineTo(x, riverY + 6 + wave);
+            }
+            ctx.strokeStyle = isHot ? 'rgba(245, 196, 81, 0.52)' : 'rgba(245, 232, 211, 0.48)';
+            ctx.lineWidth = 3.2;
+            ctx.stroke();
+
+            // 5. Rich Coffee Bubbles & Crema Foam (ពពុះកាហ្វេលើផ្ទៃទឹក និងពពុះផុសពីខាងក្រោម)
+            ctx.save();
+            for (const b of riverBubbles) {
+                const bx = ((b.x - cameraX * 0.88) % spanW + spanW) % spanW - 60;
+                const waveAtX = Math.sin((bx + cameraX * 0.85) * 0.022 - animTime * 2.8) * 6;
+
+                if (b.isSurface) {
+                    // Crema foam bubbles bobbing on the coffee surface
+                    const pulse = 0.85 + Math.sin(animTime * b.speed + b.phase) * 0.22;
+                    const by = riverY + 8 + waveAtX + (b.depth * 0.14);
+                    ctx.fillStyle = isHot ? 'rgba(245, 212, 145, 0.34)' : 'rgba(255, 248, 235, 0.36)';
+                    ctx.strokeStyle = isHot ? 'rgba(255, 235, 185, 0.55)' : 'rgba(255, 255, 255, 0.58)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, b.r * pulse, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Tiny specular highlight dot on bubble
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    ctx.beginPath();
+                    ctx.arc(bx - b.r * 0.3, by - b.r * 0.3, Math.max(0.8, b.r * 0.22), 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Rising micro-bubbles emerging from deep coffee liquid
+                    const riseProgress = ((animTime * b.speed * 0.28 + b.phase) % 1);
+                    const by = riverY + 62 - riseProgress * 54 + waveAtX;
+                    const alpha = Math.sin(riseProgress * Math.PI) * 0.42;
+                    ctx.fillStyle = isHot
+                        ? `rgba(245, 196, 81, ${alpha.toFixed(2)})`
+                        : `rgba(255, 245, 230, ${alpha.toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(bx + Math.sin(animTime * 3 + b.phase) * 3, by, b.r * 0.65, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+        }
+
+        function drawChargeIndicator() {
+            if (state !== 'CHARGING' || player.charge <= 0) return;
+
+            const sx = player.x - cameraX;
+            const sy = player.y + 16;
+            const barW = 58;
+            const barH = 8;
+            const isFlipReady = player.charge >= 0.48 || combo >= 2;
+
+            ctx.save();
+            // Outer dark pill background
+            ctx.fillStyle = 'rgba(18, 32, 38, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(sx - barW / 2, sy, barW, barH, 999);
+            ctx.fill();
+
+            // Inner power fill bar
+            const fillW = Math.max(4, (barW - 4) * player.charge);
+            const grad = ctx.createLinearGradient(sx - barW / 2, sy, sx + barW / 2, sy);
+            grad.addColorStop(0, '#63A377');
+            grad.addColorStop(0.5, '#F5C451');
+            grad.addColorStop(1, '#5CE1E6');
+
+            if (isFlipReady) {
+                ctx.shadowColor = '#5CE1E6';
+                ctx.shadowBlur = 8;
+            }
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(sx - barW / 2 + 2, sy + 2, fillW, barH - 4, 999);
+            ctx.fill();
+
+            // Crisp border
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = isFlipReady ? 'rgba(92, 225, 230, 0.85)' : 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(sx - barW / 2, sy, barW, barH, 999);
+            ctx.stroke();
+
+            // Small "360°" indicator when charge is strong enough for a front flip
+            if (isFlipReady) {
+                ctx.fillStyle = '#5CE1E6';
+                ctx.font = '700 10px "Kantumruy Pro", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('↻ 360°', sx, sy + 20);
+            }
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            drawBackground();
+            drawPlatforms();
+            drawCollectibles();
+            drawFallingBeans();
+
+            // Perfect Landing Golden Ripples
+            for (const rp of ripples) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, rp.life);
+                ctx.strokeStyle = rp.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(rp.x - cameraX, rp.y, rp.r, rp.r * 0.28, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 360-Flip Motion Trail
+            for (const tr of player.trail) {
+                drawCoffeeCup(ctx, tr.x - cameraX, tr.y + 2, selectedCup, 0.95, 0.95, tr.rot, animTime, tr.life * 0.45);
+            }
+
+            // Draw Player Cup
+            if (state !== 'GAMEOVER' && player.y < riverY + 50) {
+                const sx = player.x - cameraX;
+                if (state === 'READY' || state === 'CHARGING') {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+                    ctx.beginPath();
+                    ctx.ellipse(sx, player.y + 4, 20 * player.scaleX, 5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                drawCoffeeCup(ctx, sx, player.y + 2, selectedCup, player.scaleX, player.scaleY, player.rotation, animTime);
+            }
+
+            drawChargeIndicator();
+            drawGeysers();
+            drawCoffeeRiver();
+
+            // Particles
+            for (const pt of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x - cameraX, pt.y, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Floating Score Texts
+            for (const ft of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = `700 ${ft.size}px "Kantumruy Pro", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                ctx.fillText(ft.text, ft.x - cameraX + 1, ft.y + 2);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x - cameraX, ft.y);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        // --- 14. CUP PREVIEW CANVASES ON START SCREEN ---
+        function renderCupPreviews() {
+            const pHot = document.getElementById('preview-hot');
+            const pIced = document.getElementById('preview-iced');
+            if (!pHot || !pIced) return;
+
+            const ctxH = pHot.getContext('2d');
+            const ctxI = pIced.getContext('2d');
+
+            ctxH.clearRect(0, 0, pHot.width, pHot.height);
+            drawCoffeeCup(ctxH, 68, 138, 'hot', 1.55, 1.55, 0, animTime);
+
+            ctxI.clearRect(0, 0, pIced.width, pIced.height);
+            drawCoffeeCup(ctxI, 68, 138, 'iced', 1.55, 1.55, 0, animTime);
+        }
+
+        // --- 15. MAIN ANIMATION LOOP ---
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+            lastTime = timestamp;
+
+            if (state === 'MENU') {
+                animTime += dt;
+                renderCupPreviews();
+            } else {
+                update(dt);
+            }
+
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- 16. UI EVENT LISTENERS ---
+        document.querySelectorAll('.cup-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.cup-option').forEach(el => el.classList.remove('active'));
+                opt.classList.add('active');
+                selectedCup = opt.dataset.cup;
+                sound.init();
+                sound.playLand();
+            });
+        });
+
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-replay').addEventListener('click', startGame);
+
+        document.getElementById('btn-change-cup').addEventListener('click', () => {
+            gameoverOverlay.classList.add('hidden');
+            startOverlay.classList.remove('hidden');
+            state = 'MENU';
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const on = sound.toggle();
+            document.getElementById('icon-sound-on').style.display = on ? 'block' : 'none';
+            document.getElementById('icon-sound-off').style.display = on ? 'none' : 'block';
+        });
+
+        // --- 17. COPY, TELEGRAM ORDER SHARE & REWARD SHOP ---
+        const shopOverlay = document.getElementById('shop-overlay');
+        const shopWalletPtsEl = document.getElementById('shop-wallet-pts');
+        const shopRedeemListEl = document.getElementById('shop-redeem-list');
+        const shopCouponsListEl = document.getElementById('shop-coupons-list');
+        const tabRedeemBtn = document.getElementById('tab-redeem');
+        const tabCouponsBtn = document.getElementById('tab-coupons');
+
+        function updateWalletDisplays(justAdded = 0) {
+            const activeCount = savedCoupons.filter(c => !c.used).length;
+            const startW = document.getElementById('start-wallet-pts');
+            const startC = document.getElementById('start-coupon-count');
+            const goW = document.getElementById('go-wallet-pts');
+            const goA = document.getElementById('go-wallet-added');
+            const shopC = document.getElementById('shop-coupon-count');
+
+            if (startW) startW.textContent = walletPoints;
+            if (startC) startC.textContent = activeCount;
+            if (goW) goW.textContent = walletPoints;
+            if (goA) goA.textContent = justAdded > 0 ? `(+${justAdded})` : '';
+            if (shopWalletPtsEl) shopWalletPtsEl.textContent = `${walletPoints} ពិន្ទុ`;
+            if (shopC) shopC.textContent = activeCount;
+        }
+
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 បាន Copy ព័ត៌មានរង្វាន់រួចរាល់! អាច Paste ផ្ញើទៅ Telegram បាន។');
+            } catch (err) {
+                showToast('⚠️ មិនអាច Copy បានទេ សូមថតរូបអេក្រង់បង្ហាញបុគ្គលិក។');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function sendToTelegramOrder(messageText) {
+            // Auto-copy message as fallback so customer can easily paste into the Telegram Group
+            copyTextToClipboard(messageText);
+            const url = `https://t.me/kanhacafe_order?text=${encodeURIComponent(messageText)}`;
+            window.open(url, '_blank', 'noopener');
+        }
+
+        function buildVoucherShareText() {
+            const v = currentVoucherData;
+            if (!v) return '';
+            return `☕ កញ្ញា កាហ្វេ (KANHACAFE Jump Pro)\n🎁 រង្វាន់៖ ${v.prize}\n🔑 លេខកូដ៖ ${v.code}\n⭐ ពិន្ទុលេងបាន៖ ${v.score} ពិន្ទុ\n🕒 ម៉ោង៖ ${v.time}\n(បង្ហាញជូនបុគ្គលិកដើម្បីប្រើប្រាស់)`;
+        }
+
+        function buildScoreShareText() {
+            const nowStr = new Date().toLocaleString('km-KH');
+            return `☕ កញ្ញា កាហ្វេ (KANHACAFE Jump Pro)\n⭐ ពិន្ទុលេងបាន៖ ${score} ពិន្ទុ\n💰 ពិន្ទុសន្សំសរុប៖ ${walletPoints} ពិន្ទុ\n🕒 ម៉ោង៖ ${nowStr}`;
+        }
+
+        // Copy & Telegram buttons on Game Over screen
+        document.getElementById('btn-copy-voucher').addEventListener('click', () => {
+            copyTextToClipboard(buildVoucherShareText());
+        });
+
+        document.getElementById('btn-tg-voucher').addEventListener('click', () => {
+            sendToTelegramOrder(buildVoucherShareText());
+        });
+
+        document.getElementById('btn-copy-score').addEventListener('click', () => {
+            copyTextToClipboard(buildScoreShareText());
+        });
+
+        document.getElementById('btn-tg-score').addEventListener('click', () => {
+            sendToTelegramOrder(buildScoreShareText());
+        });
+
+        // --- Reward Shop & Saved Coupons Logic ---
+        function saveCoupons() {
+            localStorage.setItem('kanhacafe_coupons', JSON.stringify(savedCoupons));
+            localStorage.setItem('kanhacafe_wallet_pts', String(walletPoints));
+            updateWalletDisplays();
+        }
+
+        function renderShopRedeemList() {
+            shopRedeemListEl.innerHTML = '';
+            SHOP_ITEMS.forEach(item => {
+                const canAfford = walletPoints >= item.cost;
+                const row = document.createElement('div');
+                row.className = 'shop-item';
+                row.innerHTML = `
+                    <div class="shop-item-info">
+                        <h4>${item.title}</h4>
+                        <span>ត្រូវការ ${item.cost} ពិន្ទុ</span>
+                    </div>
+                    <button class="btn-exchange" ${canAfford ? '' : 'disabled'}>
+                        ${canAfford ? 'ប្តូរឥឡូវ' : 'មិនគ្រប់ពិន្ទុ'}
+                    </button>
+                `;
+                const btn = row.querySelector('.btn-exchange');
+                btn.addEventListener('click', () => {
+                    if (walletPoints < item.cost) return;
+                    walletPoints -= item.cost;
+                    const randNum = Math.floor(1000 + Math.random() * 9000);
+                    const newCoupon = {
+                        id: Date.now() + '-' + randNum,
+                        title: item.title,
+                        code: `KANHA-${item.codePrefix}-${randNum}`,
+                        createdAt: new Date().toLocaleString('km-KH'),
+                        used: false,
+                        confirmStep: 0
+                    };
+                    savedCoupons.unshift(newCoupon);
+                    saveCoupons();
+                    sound.playFanfare();
+                    showToast(`🎉 ប្តូរបានជោគជ័យ! <span>${newCoupon.code}</span>`);
+                    switchShopTab('coupons');
+                });
+                shopRedeemListEl.appendChild(row);
+            });
+        }
+
+        function renderMyCouponsList() {
+            shopCouponsListEl.innerHTML = '';
+            if (savedCoupons.length === 0) {
+                shopCouponsListEl.innerHTML = `<div class="coupon-empty">មិនទាន់មានគូប៉ុងនៅឡើយទេ!<br>សូមលេងហ្គេមសន្សំពិន្ទុ រួចប្តូរយករង្វាន់នៅផ្ទាំង «ប្តូរពិន្ទុយករង្វាន់»។</div>`;
+                return;
+            }
+
+            savedCoupons.forEach((c) => {
+                const card = document.createElement('div');
+                card.className = `coupon-item${c.used ? ' used' : ''}`;
+                const shareMsg = `☕ កញ្ញា កាហ្វេ (គូប៉ុងប្តូរពីពិន្ទុ)\n🎁 រង្វាន់៖ ${c.title}\n🔑 លេខកូដ៖ ${c.code}\n🕒 ប្តូរនៅ៖ ${c.createdAt}\n(បង្ហាញជូនបុគ្គលិកដើម្បីប្រើប្រាស់)`;
+
+                card.innerHTML = `
+                    <div class="voucher-header">🎁 គូប៉ុង កញ្ញា កាហ្វេ</div>
+                    <div class="voucher-prize" style="font-size:15px;">${c.title}</div>
+                    <div class="voucher-code-box" style="font-size:14px; padding:4px 12px;">${c.code}</div>
+                    <div class="voucher-meta" style="margin-bottom:7px;">
+                        <span><span class="live-dot"></span>${c.createdAt}</span>
+                        <span>${c.used ? 'បានប្រើរួច' : 'អាចប្រើបាន'}</span>
+                    </div>
+                    <div class="share-actions" style="margin-bottom:7px;">
+                        <button class="btn-copy">📋 Copy កូដ</button>
+                        <button class="btn-tg-send">✈️ Telegram Group</button>
+                    </div>
+                    <button class="btn-redeem ${c.used ? 'redeemed' : ''}" style="padding:8px 10px; font-size:12px;">
+                        ${c.used ? 'បានប្រើប្រាស់រួចរាល់' : 'បុគ្គលិកចុចបញ្ជាក់ (Staff Redeem)'}
+                    </button>
+                `;
+
+                card.querySelector('.btn-copy').addEventListener('click', () => copyTextToClipboard(shareMsg));
+                card.querySelector('.btn-tg-send').addEventListener('click', () => sendToTelegramOrder(shareMsg));
+
+                const staffBtn = card.querySelector('.btn-redeem');
+                staffBtn.addEventListener('click', () => {
+                    if (c.used) return;
+                    if (!c.confirmStep) {
+                        c.confirmStep = 1;
+                        staffBtn.textContent = 'ចុចម្តងទៀតដើម្បីបញ្ជាក់ការប្រើប្រាស់!';
+                        staffBtn.classList.add('confirming');
+                    } else {
+                        c.used = true;
+                        c.confirmStep = 0;
+                        saveCoupons();
+                        renderMyCouponsList();
+                    }
+                });
+
+                shopCouponsListEl.appendChild(card);
+            });
+        }
+
+        function switchShopTab(tab) {
+            if (tab === 'redeem') {
+                tabRedeemBtn.classList.add('active');
+                tabCouponsBtn.classList.remove('active');
+                shopRedeemListEl.style.display = 'flex';
+                shopCouponsListEl.style.display = 'none';
+                renderShopRedeemList();
+            } else {
+                tabCouponsBtn.classList.add('active');
+                tabRedeemBtn.classList.remove('active');
+                shopRedeemListEl.style.display = 'none';
+                shopCouponsListEl.style.display = 'flex';
+                renderMyCouponsList();
+            }
+        }
+
+        function openShop() {
+            updateWalletDisplays();
+            switchShopTab('redeem');
+            shopOverlay.classList.remove('hidden');
+        }
+
+        function closeShop() {
+            shopOverlay.classList.add('hidden');
+        }
+
+        document.getElementById('btn-open-shop-start').addEventListener('click', openShop);
+        document.getElementById('btn-open-shop-go').addEventListener('click', openShop);
+        document.getElementById('btn-close-shop').addEventListener('click', closeShop);
+        document.getElementById('btn-shop-back').addEventListener('click', closeShop);
+        tabRedeemBtn.addEventListener('click', () => switchShopTab('redeem'));
+        tabCouponsBtn.addEventListener('click', () => switchShopTab('coupons'));
+
+        // --- 18. INITIALIZE ON WINDOW LOAD ---
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            startBestScoreEl.textContent = `ពិន្ទុខ្ពស់បំផុត៖ ${bestScore}`;
+            updateWalletDisplays();
+            initRiverIce();
+            resizeCanvas();
+            renderCupPreviews();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
